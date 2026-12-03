@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OneIAS — Statement Drill</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7FB}
+a{color:#2448C8;text-decoration:none}a:hover{color:#1B379C}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="background:#F6F7FB;color:#0F1B2D;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+<div style="flex:1 1 240px;max-width:100%"><dc-import name="Sidebar" active="Statement Drill" hint-size="100%,940px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px 40px;box-sizing:border-box">
+<div style="font-size:14px;color:#5F6A7D">Prelims · Statement Drill</div>
+<h1 style="margin:6px 0 0;font-family:'Space Grotesk';font-size:34px;letter-spacing:-0.02em">True or false — at statement level</h1>
+<p style="margin:8px 0 0;font-size:15px;color:#556175;max-width:700px">"How many of the above are correct" questions can't be eliminated — you must judge every statement. Train exactly that, with the trap word shown after each answer.</p>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:24px;align-items:flex-start">
+<div style="flex:2 1 480px;min-width:0">
+<sc-if value="{{playing}}" hint-placeholder-val="{{ true }}">
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:20px;padding:30px">
+<div style="display:flex;justify-content:space-between;font-size:13px;color:#5F6A7D"><span>{{counter}}</span><span>{{topic}}</span></div>
+<p style="margin:22px 0 0;font-size:23px;line-height:1.5;font-weight:500">
+<sc-for list="{{words}}" as="w" hint-placeholder-count="12"><span style="{{w.style}}">{{w.t}}</span> </sc-for>
+</p>
+<sc-if value="{{asking}}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px;margin-top:28px">
+<button onClick="{{sayTrue}}" style="background:#FFFFFF;border:2px solid #2448C8;color:#2448C8;font-weight:700;font-size:18px;padding:18px;border-radius:14px">True</button>
+<button onClick="{{sayFalse}}" style="background:#FFFFFF;border:2px solid #5B2DB0;color:#5B2DB0;font-weight:700;font-size:18px;padding:18px;border-radius:14px">False</button>
+</div>
+</sc-if>
+<sc-if value="{{answered}}" hint-placeholder-val="{{ false }}">
+<div style="{{verdictStyle}}">
+<div style="font-weight:700;font-size:16px">{{verdict}}</div>
+<div style="font-size:15px;line-height:1.6;margin-top:6px">{{why}}</div>
+<div style="font-size:13px;margin-top:8px;opacity:0.9">Trap type: {{trapType}} · {{logged}}</div>
+</div>
+<button onClick="{{next}}" style="margin-top:16px;width:100%;background:#2448C8;border:0;color:#FFFFFF;font-weight:600;font-size:16px;padding:15px;border-radius:12px">Next statement</button>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{finished}}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:20px;padding:40px;text-align:center">
+<div style="font-size:13px;letter-spacing:0.08em;color:#2448C8;font-weight:600">DRILL COMPLETE</div>
+<div style="font-family:'Space Grotesk';font-size:56px;font-weight:700;margin-top:6px">{{scoreText}}</div>
+<div style="font-size:15px;color:#556175">{{finishText}}</div>
+<div style="display:flex;gap:10px;justify-content:center;margin-top:20px">
+<button onClick="{{restart}}" style="background:#2448C8;border:0;color:#FFFFFF;font-weight:600;font-size:14px;padding:12px 18px;border-radius:10px">New set</button>
+<a href="PrelimsMistakes.dc.html" style="border:1px solid #CBD2DF;color:#0F1B2D;font-size:14px;padding:12px 18px;border-radius:10px">See mistakes</a>
+</div>
+</div>
+</sc-if>
+</div>
+
+<div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px">
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:14px;padding:14px"><div style="font-size:12px;color:#5F6A7D">Correct</div><div style="font-family:'Space Grotesk';font-size:24px;font-weight:700">{{right}}</div></div>
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:14px;padding:14px"><div style="font-size:12px;color:#5F6A7D">Streak</div><div style="font-family:'Space Grotesk';font-size:24px;font-weight:700">{{streak}}</div></div>
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:14px;padding:14px"><div style="font-size:12px;color:#5F6A7D">Wrong</div><div style="font-family:'Space Grotesk';font-size:24px;font-weight:700">{{wrong}}</div></div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:16px;padding:18px">
+<div style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600">CHOOSE A SET</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+<span style="background:#2448C8;color:#FFFFFF;font-size:13px;padding:8px 12px;border-radius:10px">Polity · mixed</span>
+<span style="background:#FFFFFF;border:1px solid #CBD2DF;color:#3D4A5F;font-size:13px;padding:8px 12px;border-radius:10px">Confusable pairs</span>
+<span style="background:#FFFFFF;border:1px solid #CBD2DF;color:#3D4A5F;font-size:13px;padding:8px 12px;border-radius:10px">Bodies: who / how many / how long</span>
+<span style="background:#FFFFFF;border:1px solid #CBD2DF;color:#3D4A5F;font-size:13px;padding:8px 12px;border-radius:10px">Geography</span>
+<span style="background:#FFFFFF;border:1px solid #CBD2DF;color:#3D4A5F;font-size:13px;padding:8px 12px;border-radius:10px">My mistakes</span>
+</div>
+</div>
+<div style="background:#E8EEFD;border-radius:16px;padding:18px;font-size:14px;line-height:1.6;color:#1B379C">
+<div style="font-weight:600">Exam-hall habits</div>
+Rewrite negatives as positives · Mark each statement T/F before picking an option · Treat "only", "all", "never", "both" as suspects.
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const S = [
+  { t: 'The President can dissolve both Houses of Parliament.', a: false, trap: ['both'], type: 'Absolute word', topic: 'Parliament', why: 'Rajya Sabha is a permanent House (Art. 83(1)). The President dissolves only the Lok Sabha (Art. 85).' },
+  { t: 'A Money Bill can be introduced only in the Lok Sabha.', a: true, trap: ['only'], type: '"Only" that is true', topic: 'Parliament', why: 'Art. 109(1): a Money Bill shall not be introduced in the Council of States. "Only" is correct here — not every absolute word is a trap.' },
+  { t: 'Directive Principles of State Policy are enforceable by courts.', a: false, trap: ['enforceable'], type: 'Core concept', topic: 'DPSP', why: 'Art. 37: DPSPs are not enforceable by any court, though fundamental in governance.' },
+  { t: 'Fundamental Duties were added by the 44th Amendment.', a: false, trap: ['44th'], type: 'Confusable pair', topic: 'Fundamental Duties', why: 'Added by the 42nd Amendment (1976) as Part IV-A. The 44th (1978) is the one that undid Emergency excesses.' },
+  { t: 'Article 17 abolishes untouchability and forbids its practice in any form.', a: true, trap: ['any', 'form.'], type: 'Exact wording', topic: 'Fundamental Rights', why: 'Art. 17 text: untouchability is abolished and its practice in any form is forbidden.' },
+  { t: 'The Chief Election Commissioner can be removed by the President on the advice of the Prime Minister.', a: false, trap: ['advice'], type: 'Procedure', topic: 'Constitutional bodies', why: 'Art. 324(5): the CEC is removed only like a Supreme Court judge — by Parliament’s special majority process.' },
+  { t: 'A joint sitting of Parliament can be called to pass a Constitution Amendment Bill.', a: false, trap: ['Constitution', 'Amendment'], type: 'Exception', topic: 'Parliament', why: 'Joint sittings (Art. 108) do not apply to Money Bills or Constitution Amendment Bills (Art. 368 needs each House separately).' },
+  { t: 'The Preamble secures economic liberty to all its citizens.', a: false, trap: ['economic', 'liberty'], type: 'Word swap', topic: 'Preamble', why: 'The Preamble secures economic justice; liberty is of thought, expression, belief, faith and worship.' },
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 0, pick: null, right: 0, wrong: 0, streak: 0 }; }
+  answer(v) {
+    const s = this.state; const ok = v === S[s.i].a;
+    this.setState({ pick: v, right: s.right + (ok ? 1 : 0), wrong: s.wrong + (ok ? 0 : 1), streak: ok ? s.streak + 1 : 0 });
+  }
+  renderVals() {
+    const s = this.state;
+    const cur = S[s.i];
+    const done = s.i >= S.length;
+    const answered = s.pick !== null;
+    const v = { playing: !done, finished: done, right: s.right, wrong: s.wrong, streak: s.streak };
+    if (!done) {
+      const ok = answered && s.pick === cur.a;
+      v.counter = 'Statement ' + (s.i + 1) + ' of ' + S.length;
+      v.topic = 'Polity · ' + cur.topic;
+      v.words = cur.t.split(' ').map((w) => {
+        const hit = answered && cur.trap.includes(w);
+        return { t: w, style: hit ? { background: '#F1EBFE', color: '#5B2DB0', borderBottom: '3px solid #7C4DDB', padding: '0 3px', borderRadius: '4px' } : {} };
+      });
+      v.asking = !answered; v.answered = answered;
+      v.sayTrue = () => this.answer(true);
+      v.sayFalse = () => this.answer(false);
+      v.verdict = ok ? 'Correct — it’s ' + (cur.a ? 'True' : 'False') + '.' : 'Not quite — it’s ' + (cur.a ? 'True' : 'False') + '.';
+      v.why = cur.why; v.trapType = cur.type;
+      v.logged = ok ? 'nice' : 'added to your Prelims Mistake Book';
+      v.verdictStyle = { marginTop: '24px', borderRadius: '14px', padding: '16px 18px', background: ok ? '#E8EEFD' : '#F1EBFE', color: ok ? '#1B379C' : '#5B2DB0' };
+      v.next = () => this.setState({ i: s.i + 1, pick: null });
+    }
+    v.scoreText = s.right + ' / ' + S.length;
+    v.finishText = s.wrong ? s.wrong + ' statements went to your Mistake Book.' : 'Clean sheet.';
+    v.restart = () => this.setState({ i: 0, pick: null, right: 0, wrong: 0, streak: 0 });
+    return v;
+  }
+}
+</script>
+</body>
+</html>

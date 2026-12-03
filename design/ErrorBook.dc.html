@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OneIAS — Mains Error Book</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=Caveat:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7FB}
+a{color:#2448C8;text-decoration:none}a:hover{color:#1B379C}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="background:#F6F7FB;color:#0F1B2D;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+<div style="flex:1 1 240px;max-width:100%"><dc-import name="Sidebar" active="Error Book" hint-size="100%,940px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px 40px;box-sizing:border-box">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<div>
+<div style="font-size:14px;color:#5F6A7D">Mains Error Book</div>
+<h1 style="margin:6px 0 0;font-family:'Space Grotesk';font-size:34px;letter-spacing:-0.02em">Every attempt, every miss, filed by topic</h1>
+</div>
+<div style="display:flex;gap:8px"><sc-for list="{{paperTabs}}" as="t" hint-placeholder-count="5"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:24px;align-items:flex-start">
+
+<!-- topic list -->
+<div style="flex:1 1 280px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:16px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600;padding:10px 8px 6px">{{g.topic}}</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<button onClick="{{it.pick}}" style="{{it.style}}">
+<span style="font-size:14px;line-height:1.4">{{it.short}}</span>
+<span style="font-size:12px;color:#5F6A7D;margin-top:4px">{{it.meta}}</span>
+</button>
+</sc-for>
+</sc-for>
+</div>
+
+<!-- detail -->
+<div style="flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:13px;color:#5F6A7D"><span>{{q.tag}}</span><span>{{q.marks}}</span></div>
+<p style="margin:10px 0 0;font-size:18px;line-height:1.55;font-weight:500">{{q.text}}</p>
+<div style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600;margin-top:18px">DEMAND CHECKLIST</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<sc-for list="{{q.demands}}" as="d" hint-placeholder-count="5"><span style="{{d.style}}">{{d.mark}} {{d.label}}</span></sc-for>
+</div>
+<div style="font-size:13px;color:#556175;margin-top:10px">Ticks show demands met in your latest attempt.</div>
+</div>
+
+<!-- attempts side by side -->
+<div style="display:flex;flex-wrap:wrap;gap:20px">
+<sc-for list="{{q.attempts}}" as="a" hint-placeholder-count="2">
+<div style="flex:1 1 300px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:20px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-family:'Space Grotesk';font-weight:600">{{a.label}}</span>
+<span style="font-family:'Space Grotesk';font-size:26px;font-weight:700;color:#2448C8">{{a.score}}</span>
+</div>
+<div style="font-size:12px;color:#5F6A7D;margin-top:2px">{{a.date}}</div>
+<div style="position:relative;margin-top:14px;height:220px;border-radius:12px;background:#FBFBF7;border:1px solid #E2E6EF;overflow:hidden;padding:16px;box-sizing:border-box;font-family:Caveat,cursive;font-size:19px;line-height:1.45;color:#2B3245">
+<div>{{a.hand1}}</div><div>{{a.hand2}}</div><div>{{a.hand3}}</div><div>{{a.hand4}}</div>
+<div style="position:absolute;right:12px;top:14px;max-width:46%;background:#E8EEFD;border:1px solid #2448C8;border-radius:8px;padding:6px 8px;font-family:Inter,sans-serif;font-size:12px;line-height:1.4;color:#1B379C">{{a.note}}</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:6px 12px;background:rgba(255,255,255,0.9);font-family:Inter,sans-serif;font-size:11px;color:#5F6A7D">Photo of handwritten answer · marked</div>
+</div>
+<div style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600;margin-top:14px">MISSED</div>
+<div style="font-size:14px;line-height:1.55;color:#3D4A5F;margin-top:4px">{{a.missed}}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px">
+<div style="flex:2 1 360px;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:22px">
+<div style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600">IMPROVEMENT ACROSS ATTEMPTS</div>
+<div style="display:flex;align-items:flex-end;gap:18px;height:120px;margin-top:14px">
+<sc-for list="{{q.bars}}" as="b" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:64px"><span style="font-size:13px;font-weight:600">{{b.score}}</span><div style="{{b.style}}"></div><span style="font-size:12px;color:#5F6A7D">{{b.label}}</span></div>
+</sc-for>
+</div>
+</div>
+<div style="flex:1 1 240px;background:#E8EEFD;border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:14px">
+<div><div style="font-size:12px;letter-spacing:0.06em;color:#1B379C;font-weight:600">DECODING RULE LEARNED</div><p style="margin:8px 0 0;font-size:14px;line-height:1.55;color:#1B379C">{{q.rule}}</p></div>
+<a href="AnswerLab.dc.html" style="background:#2448C8;color:#FFFFFF;font-weight:600;font-size:14px;padding:12px 16px;border-radius:10px;text-align:center">Reattempt now</a>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+const BOOK = [
+  { id: 'gov', paper: 'GS-II', topic: 'POLITY → GOVERNOR', short: 'Governor: link or lever of the Union?', tag: 'Sample question · GS-II · Polity', marks: '15 marks · 250 words', text: 'Discuss the role of the Governor in India’s federal structure. Is the office a link between the Union and the State, or a lever of the Union?',
+    demands: [['Art. 153–162 position', 1], ['Discretionary powers', 1], ['Art. 356 reports', 1], ['Sarkaria & Punchhi', 1], ['SC case on assent delay', 0], ['Way forward', 1]],
+    attempts: [
+      { label: 'Attempt 1', score: '6.5/15', date: '[date]', hand: ['Governor = constitutional head of state (Art 153).', 'Appointed by President, holds office during', 'pleasure. Acts on CoM advice except discretion...', 'Misuse: Art 356, delay in bills.'], note: 'No commission reports cited', missed: 'Sarkaria & Punchhi recommendations; a recent SC judgment; weak conclusion.' },
+      { label: 'Attempt 2', score: '9/15', date: '[date]', hand: ['Intro: Governor as "agent of Centre" debate.', 'Link: Art 167, reports, constitutional head.', 'Lever: Art 356, Art 200 delays — Sarkaria,', 'Punchhi: fixed tenure, impeachment-like removal.'], note: 'Add the SC ruling on assent timelines', missed: 'A recent SC case on bill assent.' },
+    ], rule: '"Link or lever" asks for both sides — give equal space to each before judging.' },
+  { id: 'ad', paper: 'GS-II', topic: 'POLITY → TENTH SCHEDULE', short: 'Anti-defection law: has it met its aim?', tag: 'Sample question · GS-II · Polity', marks: '15 marks · 250 words', text: 'Has the Tenth Schedule succeeded in curbing political defections? Suggest reforms.',
+    demands: [['52nd & 91st Amendments', 1], ['Speaker as tribunal', 1], ['Kihoto Hollohan', 1], ['Recent case', 0], ['Reforms', 1]],
+    attempts: [{ label: 'Attempt 1', score: '7/15', date: '[date]', hand: ['52nd Amendment 1985 → Tenth Schedule.', 'Grounds: voluntarily giving up membership...', 'Speaker decides — Kihoto Hollohan 1992.', 'Merger exception 2/3.'], note: 'No recent case cited', missed: 'A recent Supreme Court case; Law Commission / EC suggestions.' }],
+    rule: '"Has it succeeded" needs evidence both ways, then a verdict.' },
+  { id: 'eq', paper: 'GS-I', topic: 'GEOGRAPHY → EARTHQUAKES', short: 'Why is the Himalayan region earthquake-prone?', tag: 'Sample question · GS-I · Geography', marks: '10 marks · 150 words', text: 'Explain why the Himalayan region is highly prone to earthquakes.',
+    demands: [['Plate convergence', 1], ['MBT / MCT faults', 1], ['Diagram', 0], ['Example quake', 1]],
+    attempts: [{ label: 'Attempt 1', score: '5/10', date: '[date]', hand: ['Indian plate moving north into Eurasian plate.', 'Stress builds along thrust faults — MCT, MBT.', 'Young fold mountains, still rising.', 'Eg. Nepal 2015.'], note: 'Draw the plate boundary diagram', missed: 'Diagram of convergence and thrust faults.' }],
+    rule: 'Geography "explain why" → a labelled diagram is expected.' },
+];
+
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { paper: 'All', sel: 'gov' }; }
+  renderVals() {
+    const s = this.state;
+    const list = BOOK.filter((b) => s.paper === 'All' || b.paper === s.paper);
+    const q = BOOK.find((b) => b.id === s.sel) || BOOK[0];
+    const groups = [];
+    list.forEach((b) => {
+      let g = groups.find((x) => x.topic === b.topic);
+      if (!g) { g = { topic: b.topic, items: [] }; groups.push(g); }
+      const on = b.id === q.id;
+      g.items.push({
+        short: b.short, meta: b.attempts.length + (b.attempts.length === 1 ? ' attempt · ' : ' attempts · ') + b.attempts[b.attempts.length - 1].score,
+        pick: () => this.setState({ sel: b.id }),
+        style: { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', padding: '12px', borderRadius: '12px', border: '1px solid ' + (on ? '#2448C8' : 'transparent'), background: on ? '#E8EEFD' : 'transparent', color: '#0F1B2D', marginBottom: '4px' },
+      });
+    });
+    const tab = (on) => ({ borderRadius: '10px', padding: '9px 14px', fontSize: '14px', background: on ? '#2448C8' : '#FFFFFF', color: on ? '#FFFFFF' : '#3D4A5F', border: '1px solid ' + (on ? '#2448C8' : '#CBD2DF') });
+    const max = parseFloat(q.marks);
+    return {
+      groups,
+      paperTabs: ['All', 'GS-I', 'GS-II', 'GS-III', 'GS-IV'].map((p) => ({ label: p, pick: () => this.setState({ paper: p }), style: tab(s.paper === p) })),
+      q: {
+        tag: q.tag, marks: q.marks, text: q.text, rule: q.rule,
+        demands: q.demands.map(([label, ok]) => ({ label, mark: ok ? '✓' : '○', style: { fontSize: '13px', padding: '7px 11px', borderRadius: '999px', background: ok ? '#E8EEFD' : '#FFFFFF', color: ok ? '#1B379C' : '#556175', border: '1px solid ' + (ok ? '#2448C8' : '#CBD2DF') } })),
+        attempts: q.attempts.map((a) => ({ label: a.label, score: a.score, date: a.date, note: a.note, missed: a.missed, hand1: a.hand[0], hand2: a.hand[1], hand3: a.hand[2], hand4: a.hand[3] })),
+        bars: q.attempts.map((a, i) => ({ label: 'A' + (i + 1), score: a.score.split('/')[0], style: { width: '40px', borderRadius: '8px 8px 0 0', background: i === q.attempts.length - 1 ? '#2448C8' : '#C9D6FA', height: Math.round((parseFloat(a.score) / max) * 80) + 'px' } })),
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

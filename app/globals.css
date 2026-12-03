@@ -1,0 +1,14 @@
+/* OneIAS design tokens — keep in sync with CLAUDE.md */
+:root{
+  --bg:#F6F7FB; --surface:#FFFFFF; --surface-2:#EEF1F7; --border:#E2E6EF; --border-strong:#CBD2DF;
+  --ink:#0F1B2D; --ink-2:#3D4A5F; --muted:#556175; --faint:#5F6A7D;
+  --accent:#2448C8; --accent-dark:#1B379C; --accent-tint:#E8EEFD; --accent-soft:#C9D6FA;
+  --violet:#7C4DDB; --violet-dark:#5B2DB0; --violet-tint:#F1EBFE; --amber:#E8A33D;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-dark)}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:0.45}
+.mq{cursor:pointer;transition:fill .15s}.mq:hover{opacity:.82}

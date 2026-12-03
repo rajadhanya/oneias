@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OneIAS — Progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7FB}
+a{color:#2448C8;text-decoration:none}a:hover{color:#1B379C}
+</style>
+</helmet>
+<div style="background:#F6F7FB;color:#0F1B2D;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+<div style="flex:1 1 240px;max-width:100%"><dc-import name="Sidebar" active="Progress" hint-size="100%,940px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px 40px;box-sizing:border-box">
+<div style="font-size:14px;color:#5F6A7D">Progress · Study Clock &amp; Level Log</div>
+<h1 style="margin:6px 0 0;font-family:'Space Grotesk';font-size:34px;letter-spacing:-0.02em">Raja's preparation, week by week</h1>
+<div style="font-size:13px;color:#5F6A7D;margin-top:6px">Sample week shown — fills from your Study Clock.</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:22px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="flex:1 1 180px;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:16px;padding:18px 20px">
+<div style="font-size:13px;color:#5F6A7D">{{k.label}}</div>
+<div style="font-family:'Space Grotesk';font-size:30px;font-weight:700;margin-top:4px">{{k.value}}</div>
+<div style="font-size:12px;color:#556175;margin-top:2px">{{k.note}}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:20px">
+<div style="flex:2 1 440px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:22px">
+<div style="display:flex;justify-content:space-between;font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600"><span>HOURS THIS WEEK</span><span>— 10h target</span></div>
+<div style="position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;height:200px;margin-top:18px;border-bottom:1px solid #E2E6EF">
+<div style="position:absolute;left:0;right:0;bottom:166px;border-top:1px dashed #9AA4B5"></div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%">
+<span style="font-size:12px;color:#3D4A5F">{{d.h}}</span>
+<div style="{{d.style}}"></div>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;gap:10px;margin-top:8px"><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><span style="flex:1;text-align:center;font-size:12px;color:#5F6A7D">{{d.day}}</span></sc-for></div>
+</div>
+
+<div style="flex:1 1 300px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:22px">
+<div style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600">DECEMBER STREAK</div>
+<div style="display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));gap:6px;margin-top:14px">
+<sc-for list="{{cal}}" as="c" hint-placeholder-count="35"><div style="{{c.style}}">{{c.n}}</div></sc-for>
+</div>
+<div style="display:flex;gap:14px;margin-top:12px;font-size:12px;color:#556175">
+<span style="display:flex;gap:6px;align-items:center"><span style="width:12px;height:12px;border-radius:3px;background:#2448C8"></span>10h+</span>
+<span style="display:flex;gap:6px;align-items:center"><span style="width:12px;height:12px;border-radius:3px;background:#C9D6FA"></span>below target</span>
+</div>
+</div>
+</div>
+
+<div style="margin-top:20px;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:22px;overflow-x:auto">
+<div style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600">LEVEL LOG · L0 → L6</div>
+<div style="min-width:760px;margin-top:14px">
+<div style="display:grid;grid-template-columns:160px repeat(7, minmax(0, 1fr));gap:6px;font-size:12px;color:#5F6A7D;text-align:center">
+<span style="text-align:left">Subject</span><span>L0 Basics</span><span>L1 Foundation</span><span>P-L1 MCQ notes</span><span>P-L2 Lists + CA</span><span>M-L1 Themes</span><span>M-L2 Toppers</span><span>M-L3 Value add</span>
+</div>
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:160px repeat(7, minmax(0, 1fr));gap:6px;margin-top:6px;align-items:center">
+<span style="font-size:14px;font-weight:500">{{l.name}}</span>
+<sc-for list="{{l.cells}}" as="c" hint-placeholder-count="7"><div style="{{c.style}}">{{c.t}}</div></sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="margin-top:20px;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:22px">
+<div style="display:flex;justify-content:space-between"><span style="font-size:12px;letter-spacing:0.06em;color:#5F6A7D;font-weight:600">PRELIMS TESTS · R1 / R2 / R3 ACCURACY</span><a href="Tests.dc.html" style="font-size:13px">Take a test</a></div>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;font-size:14px">
+<sc-for list="{{tests}}" as="t" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #E2E6EF">
+<span>{{t.name}}</span><span style="font-weight:600">{{t.score}}</span><span style="color:#556175">R1 {{t.r1}}</span><span style="color:#556175">R2 {{t.r2}}</span><span style="color:#556175">R3 {{t.r3}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const hours = [['Mon', 10.5], ['Tue', 9.2], ['Wed', 10.1], ['Thu', 7.8], ['Fri', 10.4], ['Sat', 11], ['Sun', 8.5]];
+    const days = hours.map(([day, h]) => ({ day, h: h + 'h', style: { width: '100%', maxWidth: '48px', borderRadius: '8px 8px 0 0', background: h >= 10 ? '#2448C8' : '#C9D6FA', height: Math.round((h / 12) * 200) + 'px' } }));
+    const cal = [];
+    for (let i = 0; i < 1; i++) cal.push({ n: '', style: { height: '30px' } });
+    for (let d = 1; d <= 31; d++) {
+      const past = d <= 3;
+      const hit = past && d !== 2;
+      cal.push({ n: d, style: { height: '30px', borderRadius: '7px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: past ? 600 : 400, background: !past ? '#F6F7FB' : hit ? '#2448C8' : '#C9D6FA', color: hit ? '#FFFFFF' : past ? '#1B379C' : '#5F6A7D' } });
+    }
+    const st = { done: ['✓', '#2448C8', '#FFFFFF'], doing: ['…', '#C9D6FA', '#1B379C'], todo: ['', '#EEF1F7', '#5F6A7D'] };
+    const row = (name, arr) => ({ name, cells: arr.map((k) => ({ t: st[k][0], style: { height: '34px', borderRadius: '8px', background: st[k][1], color: st[k][2], display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 } })) });
+    return {
+      days, cal,
+      kpis: [
+        { label: 'This week', value: '67.5h', note: 'sample · target 70h' },
+        { label: 'Streak', value: '[n] days', note: '10h days in a row' },
+        { label: 'Answers written', value: '[n]', note: 'this month' },
+        { label: 'Prelims accuracy', value: '[n]%', note: 'last 3 tests' },
+      ],
+      levels: [
+        row('Polity', ['done', 'done', 'done', 'doing', 'doing', 'todo', 'todo']),
+        row('Geography', ['done', 'doing', 'doing', 'todo', 'doing', 'todo', 'todo']),
+        row('Economy', ['todo', 'todo', 'todo', 'todo', 'todo', 'todo', 'todo']),
+        row('History', ['todo', 'todo', 'todo', 'todo', 'todo', 'todo', 'todo']),
+        row('Ethics', ['todo', 'todo', 'todo', 'todo', 'todo', 'todo', 'todo']),
+      ],
+      tests: [
+        { name: 'UPSC 2020 paper', score: '[score]', r1: '[%]', r2: '[%]', r3: '[%]' },
+        { name: 'UPPCS Polity full test', score: '[score]', r1: '[%]', r2: '[%]', r3: '[%]' },
+        { name: 'Geography subject test', score: '[score]', r1: '[%]', r2: '[%]', r3: '[%]' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

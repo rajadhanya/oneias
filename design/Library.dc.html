@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OneIAS — Notes &amp; Topper Library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7FB}
+a{color:#2448C8;text-decoration:none}a:hover{color:#1B379C}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="background:#F6F7FB;color:#0F1B2D;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+<div style="flex:1 1 240px;max-width:100%"><dc-import name="Sidebar" active="Library" hint-size="100%,940px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px 40px;box-sizing:border-box">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<div>
+<div style="font-size:14px;color:#5F6A7D">Notes &amp; Topper Library</div>
+<h1 style="margin:6px 0 0;font-family:'Space Grotesk';font-size:34px;letter-spacing:-0.02em">Every topic's notes and topper copies, in one shelf</h1>
+</div>
+<label style="display:flex;align-items:center;gap:8px;background:#FFFFFF;border:1px solid #CBD2DF;border-radius:10px;padding:10px 14px;min-width:260px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6A7D" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input type="search" placeholder="Search a topic, e.g. Governor" aria-label="Search topics" style="border:0;outline:0;font:inherit;font-size:14px;flex:1;background:transparent;color:#0F1B2D">
+</label>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:22px"><sc-for list="{{subjTabs}}" as="t" hint-placeholder-count="5"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:20px;align-items:flex-start">
+<div style="flex:1 1 260px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:12px">
+<sc-for list="{{topics}}" as="t" hint-placeholder-count="6">
+<button onClick="{{t.pick}}" style="{{t.style}}"><span>{{t.name}}</span><span style="font-size:12px;color:#5F6A7D">{{t.meta}}</span></button>
+</sc-for>
+</div>
+
+<div style="flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
+<div><div style="font-size:12px;letter-spacing:0.08em;color:#2448C8;font-weight:600">DAILY PACK</div><div style="font-family:'Space Grotesk';font-size:22px;font-weight:600;margin-top:4px">{{topic}}</div></div>
+<button style="background:#2448C8;border:0;color:#FFFFFF;font-weight:600;font-size:14px;padding:12px 16px;border-radius:10px">Print all three</button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:18px">
+<sc-for list="{{pack}}" as="p" hint-placeholder-count="3">
+<div style="flex:1 1 200px;border:1px solid #E2E6EF;border-radius:14px;overflow:hidden">
+<div style="height:120px;background:#F6F7FB;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:7px">
+<div style="height:8px;width:60%;background:#C9D6FA;border-radius:4px"></div>
+<div style="height:6px;width:90%;background:#E2E6EF;border-radius:3px"></div>
+<div style="height:6px;width:80%;background:#E2E6EF;border-radius:3px"></div>
+<div style="height:6px;width:85%;background:#E2E6EF;border-radius:3px"></div>
+<div style="height:6px;width:50%;background:#E2E6EF;border-radius:3px"></div>
+</div>
+<div style="padding:12px 14px">
+<div style="font-size:14px;font-weight:600">{{p.name}}</div>
+<div style="font-size:12px;color:#5F6A7D;margin-top:2px">{{p.meta}}</div>
+<div style="display:flex;gap:14px;margin-top:10px;font-size:13px"><a href="#">Open</a><a href="#">PDF</a></div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;letter-spacing:0.08em;color:#5F6A7D;font-weight:600">TOPPER COPIES ON THIS TOPIC</span><span style="font-size:12px;color:#5F6A7D">Source: uprank.study</span></div>
+<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+<sc-for list="{{toppers}}" as="c" hint-placeholder-count="3">
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:14px;border:1px solid #E2E6EF;border-radius:14px">
+<div style="width:44px;height:44px;border-radius:50%;background:#E8EEFD;color:#2448C8;display:flex;align-items:center;justify-content:center;font-weight:700">{{c.initial}}</div>
+<div style="flex:1 1 220px;min-width:0"><div style="font-size:14px;font-weight:600">{{c.name}}</div><div style="font-size:13px;color:#556175;margin-top:2px">{{c.q}}</div></div>
+<div style="display:flex;gap:14px;font-size:13px"><a href="#">View copy</a><a href="#">My analysis</a></div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px">
+<div style="flex:1 1 260px;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:22px">
+<div style="font-size:12px;letter-spacing:0.08em;color:#5F6A7D;font-weight:600">SOURCES FOR THIS TOPIC</div>
+<div style="font-size:14px;line-height:1.8;color:#3D4A5F;margin-top:8px">{{sources}}</div>
+</div>
+<div style="flex:1 1 260px;background:#E8EEFD;border-radius:18px;padding:22px;font-size:14px;line-height:1.6;color:#1B379C">
+<div style="font-weight:600">Linked everywhere</div>
+Open from the PYQ map, the Error Book or today's daily pack — every topic leads back to this shelf.
+<div style="display:flex;gap:14px;margin-top:10px"><a href="PYQMaps.dc.html">PYQ map</a><a href="ErrorBook.dc.html">Error Book</a></div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1220}}'>
+const LIB = {
+  Polity: { sources: 'Jatin Gupta lectures · Laxmikanth · Bare Act · PYQ depth map', topics: ['Preamble', 'Fundamental Rights', 'DPSP', 'Governor', 'Parliament', 'Anti-defection law'] },
+  Geography: { sources: 'Rajesh Govindraj lectures · G.C. Leong · NCERTs · Atlas', topics: ['Geomorphology', 'Fold mountains', 'Earthquakes', 'Climatology', 'Oceanography'] },
+  Economy: { sources: 'Mrunal lectures · Economic Survey · Budget', topics: ['Money & banking', 'Fiscal policy'] },
+  'UP Special': { sources: 'UP GK · UP Budget & Economic Survey', topics: ['UP geography', 'UP schemes'] },
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { subject: 'Polity', topic: 'Governor' }; }
+  renderVals() {
+    const s = this.state;
+    const L = LIB[s.subject];
+    const topic = L.topics.includes(s.topic) ? s.topic : L.topics[0];
+    const tab = (on) => ({ borderRadius: '10px', padding: '9px 14px', fontSize: '14px', background: on ? '#2448C8' : '#FFFFFF', color: on ? '#FFFFFF' : '#3D4A5F', border: '1px solid ' + (on ? '#2448C8' : '#CBD2DF') });
+    return {
+      topic, sources: L.sources,
+      subjTabs: Object.keys(LIB).map((k) => ({ label: k, pick: () => this.setState({ subject: k, topic: LIB[k].topics[0] }), style: tab(s.subject === k) })),
+      topics: L.topics.map((t) => ({
+        name: t, meta: '3 notes · 2 copies', pick: () => this.setState({ topic: t }),
+        style: { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', textAlign: 'left', padding: '12px', borderRadius: '12px', fontSize: '14px', border: '1px solid ' + (t === topic ? '#2448C8' : 'transparent'), background: t === topic ? '#E8EEFD' : 'transparent', color: '#0F1B2D', marginBottom: '4px' },
+      })),
+      pack: [
+        { name: 'Foundation notes', meta: 'Your wording + add-ons · [n] pages' },
+        { name: 'Prelims notes (P-L1)', meta: 'MCQ facts & traps · [n] pages' },
+        { name: 'Mains theme notes', meta: 'M-L1 + M-L3 · PYQ weightage · [n] pages' },
+      ],
+      toppers: [
+        { initial: 'E', name: 'Ekansh Dhul', q: '[Question on ' + topic + ' from their copy]' },
+        { initial: 'A', name: 'Aditya Srivastava', q: '[Question on ' + topic + ' from their copy]' },
+        { initial: 'S', name: 'Shruti Sharma', q: '[Question on ' + topic + ' from their copy]' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OneIAS — Raja's Desk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7FB}
+a{color:#2448C8;text-decoration:none}a:hover{color:#1B379C}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="background:#F6F7FB;color:#0F1B2D;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+<div style="flex:1 1 240px;max-width:100%"><dc-import name="Sidebar" active="Today" hint-size="100%,940px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px 40px;box-sizing:border-box">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<div>
+<div style="font-size:14px;color:#5F6A7D">Thursday · My desk</div>
+<h1 style="margin:6px 0 0;font-family:'Space Grotesk';font-size:34px;letter-spacing:-0.02em">Good afternoon, Raja</h1>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+<span style="background:#E8EEFD;color:#2448C8;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px">UPPCS 2027 · [days] days</span>
+<span style="background:#E8EEFD;color:#2448C8;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px">UPSC CSE 2028 · [days] days</span>
+<span style="background:#FFFFFF;border:1px solid #E2E6EF;color:#3D4A5F;font-size:13px;padding:6px 12px;border-radius:999px">Following Ekansh Dhul's L0–L6 method</span>
+</div>
+</div>
+<div style="display:flex;gap:10px">
+<a href="AnswerLab.dc.html" style="background:#FFFFFF;border:1px solid #CBD2DF;color:#0F1B2D;font-size:14px;padding:12px 16px;border-radius:10px">Upload answer</a>
+<a href="Tests.dc.html" style="background:#2448C8;color:#FFFFFF;font-weight:600;font-size:14px;padding:12px 16px;border-radius:10px">Start a test</a>
+</div>
+</div>
+
+<!-- ROW 1 -->
+<div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:28px">
+<div style="flex:2 1 420px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px">
+<div style="font-size:12px;letter-spacing:0.08em;color:#2448C8;font-weight:600">TODAY'S DAILY PACK</div>
+<h2 style="margin:10px 0 0;font-family:'Space Grotesk';font-size:24px">Geography · Fold Mountains &amp; Plate Tectonics</h2>
+<div style="font-size:14px;color:#556175;margin-top:6px">Rajesh Govindraj · Lecture [n] of 47 · G.C. Leong ch. [n]</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<button onClick="{{s.toggle}}" style="{{s.style}}">{{s.mark}} {{s.label}}</button>
+</sc-for>
+</div>
+<div style="margin-top:18px;font-size:14px;color:#556175">{{doneText}}</div>
+</div>
+
+<div style="flex:1 1 280px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px;display:flex;flex-direction:column">
+<div style="font-size:12px;letter-spacing:0.08em;color:#5F6A7D;font-weight:600">STUDY CLOCK</div>
+<div style="font-family:'Space Grotesk';font-size:48px;font-weight:700;margin-top:10px;font-variant-numeric:tabular-nums">{{clock}}</div>
+<div style="font-size:14px;color:#556175;margin-top:4px">Target 10h today · classes ~4h</div>
+<div style="height:8px;background:#E2E6EF;border-radius:99px;margin-top:16px;overflow:hidden"><div style="{{barStyle}}"></div></div>
+<button onClick="{{toggleClock}}" style="margin-top:20px;background:#2448C8;border:0;color:#FFFFFF;font-weight:600;font-size:15px;padding:13px;border-radius:10px">{{clockLabel}}</button>
+</div>
+</div>
+
+<!-- ROW 2 -->
+<div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:20px">
+<div style="flex:1 1 320px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px">
+<div style="display:flex;justify-content:space-between"><span style="font-size:12px;letter-spacing:0.08em;color:#5F6A7D;font-weight:600">LEVEL LOG</span><a href="Progress.dc.html" style="font-size:13px">Details</a></div>
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="5">
+<div>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span>{{l.name}}</span><span style="color:#556175">{{l.level}}</span></div>
+<div style="font-size:12px;color:#5F6A7D;margin-top:2px">{{l.source}}</div>
+<div style="height:6px;background:#E2E6EF;border-radius:99px;margin-top:6px;overflow:hidden"><div style="{{l.bar}}"></div></div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="flex:1 1 320px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px">
+<div style="display:flex;justify-content:space-between"><span style="font-size:12px;letter-spacing:0.08em;color:#5F6A7D;font-weight:600">ERROR BOOK · DUE FOR REATTEMPT</span><a href="ErrorBook.dc.html" style="font-size:13px">Open</a></div>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+<a href="ErrorBook.dc.html" style="display:block;background:#EEF1F7;border-radius:12px;padding:13px 15px;color:#0F1B2D"><div style="font-size:14px;font-weight:500">GS-II · Polity → Governor</div><div style="font-size:13px;color:#556175;margin-top:3px">2 attempts · 6.5 → 9/15 · missed commission reports</div></a>
+<a href="ErrorBook.dc.html" style="display:block;background:#EEF1F7;border-radius:12px;padding:13px 15px;color:#0F1B2D"><div style="font-size:14px;font-weight:500">GS-II · Polity → Anti-defection law</div><div style="font-size:13px;color:#556175;margin-top:3px">1 attempt · 7/15 · no recent case cited</div></a>
+<a href="ErrorBook.dc.html" style="display:block;background:#EEF1F7;border-radius:12px;padding:13px 15px;color:#0F1B2D"><div style="font-size:14px;font-weight:500">GS-I · Geography → Earthquakes</div><div style="font-size:13px;color:#556175;margin-top:3px">1 attempt · 5/10 · diagram missing</div></a>
+</div>
+</div>
+
+<div style="flex:1 1 320px;min-width:0;background:#FFFFFF;border:1px solid #E2E6EF;border-radius:18px;padding:24px">
+<div style="display:flex;justify-content:space-between"><span style="font-size:12px;letter-spacing:0.08em;color:#5F6A7D;font-weight:600">TODAY'S TOPIC IN PYQs</span><a href="PYQMaps.dc.html" style="font-size:13px">Depth map</a></div>
+<div style="display:flex;flex-direction:column;gap:12px;margin-top:16px;font-size:14px">
+<div style="display:flex;justify-content:space-between;border-bottom:1px solid #E2E6EF;padding-bottom:10px"><span>UPSC Mains GS-I</span><span style="color:#2448C8;font-weight:600">[n] Qs</span></div>
+<div style="display:flex;justify-content:space-between;border-bottom:1px solid #E2E6EF;padding-bottom:10px"><span>UPSC Prelims</span><span style="color:#2448C8;font-weight:600">[n] Qs</span></div>
+<div style="display:flex;justify-content:space-between;border-bottom:1px solid #E2E6EF;padding-bottom:10px"><span>UPPCS Mains</span><span style="color:#2448C8;font-weight:600">[n] Qs</span></div>
+<div style="display:flex;justify-content:space-between"><span>UPPCS Prelims</span><span style="color:#2448C8;font-weight:600">[n] Qs</span></div>
+</div>
+<div style="margin-top:16px;padding:12px 14px;background:#E8EEFD;border-radius:12px;font-size:13px;color:#1B379C">Sunday: compare with Ekansh Dhul, Aditya Srivastava &amp; Shruti Sharma copies</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { secs: 4 * 3600 + 25 * 60, running: false, done: { 'Foundation notes': true } };
+  }
+  componentWillUnmount() { clearInterval(this.t); }
+  toggleClock() {
+    if (this.state.running) { clearInterval(this.t); this.setState({ running: false }); }
+    else { this.t = setInterval(() => this.setState({ secs: this.state.secs + 1 }), 1000); this.setState({ running: true }); }
+  }
+  renderVals() {
+    const s = this.state;
+    const names = ['Foundation notes', 'Prelims notes', 'Mains theme notes', 'PYQ answer', 'Print'];
+    const steps = names.map((label) => {
+      const on = !!s.done[label];
+      return {
+        label, mark: on ? '✓' : '○',
+        toggle: () => this.setState({ done: { ...s.done, [label]: !on } }),
+        style: { borderRadius: '10px', padding: '10px 14px', fontSize: '14px', background: on ? '#E8EEFD' : '#FFFFFF', border: '1px solid ' + (on ? '#2448C8' : '#CBD2DF'), color: on ? '#2448C8' : '#3D4A5F', fontWeight: on ? 600 : 400 },
+      };
+    });
+    const done = names.filter((n) => s.done[n]).length;
+    const pad = (n) => String(n).padStart(2, '0');
+    const levels = [
+      ['Polity', 3, 'Jatin Gupta + Laxmikanth · foundation done'],
+      ['Geography', 1, 'Rajesh Govindraj + G.C. Leong · in progress'],
+      ['Economy', 0, 'Mrunal · not started'],
+      ['History', 0, 'Not started'],
+      ['Ethics', 0, 'Not started'],
+    ].map(([name, lv, source]) => ({ name, source, level: 'L' + lv + ' / L6', bar: { height: '100%', borderRadius: '99px', background: '#2448C8', width: Math.max(2, (lv / 6) * 100) + '%' } }));
+    return {
+      steps, levels,
+      doneText: done + ' of 5 done today',
+      clock: pad(Math.floor(s.secs / 3600)) + ':' + pad(Math.floor((s.secs % 3600) / 60)) + ':' + pad(s.secs % 60),
+      clockLabel: s.running ? 'Pause' : 'Start session',
+      toggleClock: () => this.toggleClock(),
+      barStyle: { height: '100%', background: '#2448C8', borderRadius: '99px', width: Math.min(100, (s.secs / 36000) * 100) + '%' },
+    };
+  }
+}
+</script>
+</body>
+</html>

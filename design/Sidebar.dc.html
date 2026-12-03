@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OneIAS sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="Main" style="width:100%;box-sizing:border-box;min-height:100%;background:#FFFFFF;border-right:1px solid #E2E6EF;padding:22px 14px;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#0F1B2D">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;color:#0F1B2D;text-decoration:none;padding:0 10px 16px">
+<span style="width:30px;height:30px;border-radius:8px;background:#2448C8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;font-size:16px">1</span>
+<span style="font-family:'Space Grotesk';font-weight:700;font-size:19px">OneIAS</span>
+</a>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
+<div style="{{sec.headStyle}}">{{sec.title}}</div>
+<sc-for list="{{sec.items}}" as="it" hint-placeholder-count="4">
+<a href="{{it.href}}" style="{{it.style}}"><span>{{it.label}}</span><span style="font-size:11px;color:#5F6A7D">{{it.hint}}</span></a>
+</sc-for>
+</sc-for>
+<div style="margin-top:18px;padding:12px;border:1px solid #E2E6EF;border-radius:14px;display:flex;gap:12px;align-items:center">
+<div style="width:38px;height:38px;border-radius:50%;background:#E8EEFD;color:#2448C8;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;flex:0 0 auto">R</div>
+<div style="font-size:13px;line-height:1.4"><div style="font-weight:600">Raja</div><div style="color:#5F6A7D">UPPCS 2027 · CSE 2028</div></div>
+</div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["Today","Progress","Prelims PYQs","Test Centre","Statement Drill","Prelims Mistakes","Map Practice","Mains PYQs","Answer Lab","Question Decoder","Error Book","Revision","Library","Community"],"default":"Today"},"$preview":{"width":260,"height":940}}'>
+const NAV = [
+  { title: 'My desk', items: [['Today', 'Dashboard.dc.html', ''], ['Progress', 'Progress.dc.html', '']] },
+  { title: 'Prelims', items: [['Prelims PYQs', 'PYQMaps.dc.html', 'depth maps'], ['Test Centre', 'Tests.dc.html', 'CBT · R1/R2/R3'], ['Statement Drill', 'Drill.dc.html', 'true / false'], ['Prelims Mistakes', 'PrelimsMistakes.dc.html', 'mistake book'], ['Map Practice', 'MapPractice.dc.html', '']] },
+  { title: 'Mains', items: [['Mains PYQs', 'PYQMaps.dc.html', 'depth maps'], ['Answer Lab', 'AnswerLab.dc.html', 'write + evaluate'], ['Question Decoder', 'Decoder.dc.html', 'decode drills'], ['Error Book', 'ErrorBook.dc.html', 'attempts']] },
+  { title: 'Revise & connect', items: [['Revision', 'Revision.dc.html', ''], ['Library', 'Library.dc.html', ''], ['Community', 'Community.dc.html', '']] },
+];
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'Today';
+    return {
+      sections: NAV.map((sec, i) => ({
+        title: sec.title.toUpperCase(),
+        headStyle: { fontSize: '11px', letterSpacing: '0.1em', fontWeight: 700, color: sec.title === 'Prelims' || sec.title === 'Mains' ? '#2448C8' : '#5F6A7D', padding: (i === 0 ? '4px' : '16px') + ' 12px 6px' },
+        items: sec.items.map(([label, href, hint]) => ({
+          label, href, hint,
+          style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', textDecoration: 'none', borderRadius: '10px', padding: '10px 12px', fontSize: '15px', background: active === label ? '#E8EEFD' : 'transparent', color: active === label ? '#2448C8' : '#3D4A5F', fontWeight: active === label ? 600 : 400 },
+        })),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>
