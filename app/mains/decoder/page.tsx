@@ -5,14 +5,14 @@ import React from 'react';
 import Sidebar from '@/components/Sidebar';
 
 const Q = [
-  { label: 'UPSC 2016 · Preamble', meta: 'UPSC Mains 2016 · GS-II · 12.5 marks', text: "Discuss each adjective attached to the word 'Republic' in the 'Preamble'. Are they defendable in the present circumstances?",
+  { label: 'UPSC 2016 · Preamble', meta: 'UPSC Mains 2016 · GS-II · 12.5 marks', text: "Discuss each adjective attached to the word ‘Republic’ in the ‘Preamble’. Are they defendable in the present circumstances?",
     keys: ['discuss', 'each', 'adjective', 'republic', 'preamble', 'defendable', 'present', 'circumstances'], directive: 'Discuss', dirOk: 1,
     dirOpts: ['Only define each term', 'Cover each part from different angles, then give your view', 'Argue only in favour', 'List facts without a view'],
     twistOpts: ['It is a plain "explain the Preamble" question', 'Part 2 asks for a verdict on each adjective — is it still defensible today?', 'It asks for the history of the Constituent Assembly'], twistOk: 1,
     demand: 'Explain Sovereign, Socialist, Secular, Democratic as qualifiers of Republic — then judge each one’s defensibility today with evidence.',
     heads: [['Intro · Preamble + Republic', 10], ['Each adjective: meaning + origin', 40], ['Defensible today? evidence per adjective', 40], ['Verdict', 10]],
     verdict: 'Each adjective has been tested by practice, yet remains defensible as long as courts and citizens keep reading it as an ideal, not a description.' },
-  { label: 'UPSC 2020 · PIL', meta: 'UPSC Mains 2020 · GS-II · 15 marks', text: 'Judicial Legislation is antithetical to the doctrine of separation of powers as envisaged in the Indian Constitution. In this context justify the filing of large number of public interest petitions praying for guidelines to executive authorities.',
+  { label: 'UPSC 2020 · PIL', meta: 'UPSC Mains 2020 · GS-II · 15 marks', text: 'Judicial Legislation is antithetical to the doctrine of separation of powers as envisaged in the Indian Constitution. In this context justify the filing of large number of public interest petitions praying for issuing guidelines to executive authorities.',
     keys: ['judicial', 'legislation', 'antithetical', 'separation', 'powers', 'envisaged', 'context', 'justify', 'large', 'number', 'guidelines', 'executive'], directive: 'Justify', dirOk: 2,
     dirOpts: ['Describe PIL in general', 'Give both sides equally with no stand', 'Give reasons in favour of the claim, while addressing the objection', 'List landmark cases only'],
     twistOpts: ['Just explain separation of powers', 'Accept the premise as partly true, then defend guideline-seeking PILs anyway', 'Argue that PILs should be banned'], twistOk: 1,
@@ -125,7 +125,7 @@ Explain · how/why, 80% body<br />Discuss · both sides, then view<br />Examine 
 </div>
 </div>
 </div>
-<div style={{"fontSize": "12px", "color": "#5F6A7D", "marginTop": "14px"}}>Question wording to be checked against your Mains depth map before launch.</div>
+<div style={{"fontSize": "12px", "color": "#5F6A7D", "marginTop": "14px"}}>Exact wording from the UPSC Mains PYQ depth map.</div>
 </main>
 </div>
   );

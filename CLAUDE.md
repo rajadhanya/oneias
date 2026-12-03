@@ -10,8 +10,18 @@ deploys to production on Vercel, so keep changes small, working and on-brand.
 - `design/*.dc.html` are the original design screens (from the Claude design canvas).
   `scripts/dc2tsx.py` converts one into a page; `scripts/build_pages.sh` regenerates all.
   **Don't regenerate a page that has been hand-edited** unless asked — edit the `.tsx` directly.
-- Pages are class components (`class Logic extends React.Component`) with a `renderVals()` method that
-  returns everything the JSX reads as `v.*`. Follow the same pattern when adding state or handlers.
+- Generated pages are class components (`class Logic extends React.Component`) with a `renderVals()` method that
+  returns everything the JSX reads as `v.*`; keep that pattern inside them. New pages may use function components
+  with hooks (see `app/pyq-maps/page.tsx`).
+
+## Data (real, from Raja's PYQ depth-map artifacts)
+- `public/data/upsc-prelims.json` — 1,400 UPSC Prelims GS-I questions 2013–2026 (1,377 with exact text, options, answer),
+  each with `wt` (N news / L likely / S static) and `why` (why it was asked); `lines` hold verdict, prepare, pattern notes.
+- `public/data/uppcs-prelims.json` — 1,200 UPPCS Prelims questions 2018–2025: topic, answer, fact, source `url`
+  (no full text/options yet; `flag` = disputed key, `alt` = 2025 booklet-series number).
+- `public/data/upsc-mains.json`, `public/data/uppcs-mains.json` — GS-I and GS-II Mains questions with exact text, marks,
+  syllabus line, `why` ("E|…" news / "S|…" static). `vp: 1` = wording summarised — always show the "verify" label.
+- Pages fetch these files at runtime; to add questions, edit the JSON (keep the same fields) — never invent questions.
 
 ## Routes
 | Section | Route |

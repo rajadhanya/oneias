@@ -1,129 +1,212 @@
 // @ts-nocheck
 'use client';
-// Generated from design/PYQMaps.dc.html by scripts/dc2tsx.py. Edit freely; regenerate only if you redesign.
-import React from 'react';
+// PYQ Depth Maps — real data from Raja's depth-map artifacts (public/data/*.json).
+import React, { useEffect, useMemo, useState } from 'react';
 import Sidebar from '@/components/Sidebar';
 
-const TOPICS = {
-  Polity: ['Preamble & salient features', 'Fundamental Rights', 'DPSP & Fundamental Duties', 'Parliament & State legislature', 'President, Governor & executive', 'Judiciary', 'Federalism & Centre–State', 'Local government', 'Constitutional & statutory bodies', 'Amendments & basic structure'],
-  Geography: ['Geomorphology', 'Climatology', 'Oceanography', 'Biogeography', 'Indian physiography', 'Agriculture & resources', 'Mapping'],
-  Economy: ['Money & banking', 'Fiscal policy & budget', 'External sector', 'Agriculture economy', 'Infrastructure'],
-  History: ['Ancient', 'Medieval', 'Modern & freedom struggle', 'Art & culture'],
-  Environment: ['Ecology basics', 'Biodiversity & protected areas', 'Climate change', 'Pollution & conventions'],
-  'UP Special': ['UP geography', 'UP history & culture', 'UP economy & schemes'],
+const FILES = {
+  'UPSC|Prelims': '/data/upsc-prelims.json',
+  'UPPCS|Prelims': '/data/uppcs-prelims.json',
+  'UPSC|Mains': '/data/upsc-mains.json',
+  'UPPCS|Mains': '/data/uppcs-mains.json',
 };
-const REAL = {
-  'Preamble & salient features': [{ tag: 'UPSC Prelims 2017', text: 'Which one of the following objectives is not embodied in the Preamble to the Constitution of India?', status: 'Attempted · correct' }],
-  'Fundamental Rights': [{ tag: 'UPSC Prelims 2020', text: 'Which one of the following categories of Fundamental Rights incorporates protection against untouchability as a form of discrimination?', status: 'Not attempted' }],
-  'DPSP & Fundamental Duties': [
-    { tag: 'UPSC Prelims 2020', text: 'Under the Indian Constitution, concentration of wealth violates', status: 'Attempted · correct' },
-    { tag: 'UPSC Prelims 2015', text: 'The ideal of "Welfare State" in the Indian Constitution is enshrined in its', status: 'Not attempted' },
-  ],
-};
-const YEARS = [];
-for (let y = 2013; y <= 2025; y++) YEARS.push(y);
+const WT = { N: ['News', '#E8EEFD', '#1B379C'], L: ['Likely news', '#F1EBFE', '#5B2DB0'], S: ['Static', '#EEF1F7', '#3D4A5F'] };
 const shade = ['#EEF1F7', '#C9D6FA', '#7E9AF0', '#2448C8'];
-const tab = (on) => ({ borderRadius: '10px', padding: '9px 14px', fontSize: '14px', background: on ? '#2448C8' : '#FFFFFF', color: on ? '#FFFFFF' : '#3D4A5F', border: '1px solid ' + (on ? '#2448C8' : '#CBD2DF'), fontWeight: on ? 600 : 400 });
+const card = { background: '#FFFFFF', border: '1px solid #E2E6EF', borderRadius: 18 };
+const tab = (on) => ({ borderRadius: 10, padding: '9px 14px', fontSize: 14, background: on ? '#2448C8' : '#FFFFFF', color: on ? '#FFFFFF' : '#3D4A5F', border: '1px solid ' + (on ? '#2448C8' : '#CBD2DF'), fontWeight: on ? 600 : 400 });
+const chip = (bg, fg) => ({ background: bg, color: fg, fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 999 });
+const L = ['a', 'b', 'c', 'd'];
 
-class Logic extends React.Component {
-  constructor(p) { super(p); this.state = { exam: 'Both', stage: 'Prelims', subject: 'Polity', open: { 'DPSP & Fundamental Duties': true } }; }
-  renderVals() {
-    const s = this.state;
-    const seed = (s.stage === 'Prelims' ? 3 : 7) + (s.exam === 'UPPCS' ? 5 : 0);
-    const rows = TOPICS[s.subject].map((topic, ti) => {
-      const cells = YEARS.map((y, yi) => {
-        const n = ((ti * 7 + yi * 3 + seed) * (ti + 2)) % 5 === 0 ? 0 : ((ti + yi + seed) % 4);
-        return { n: n || '', style: { height: '26px', borderRadius: '5px', background: shade[Math.min(3, n)], color: n >= 2 ? '#FFFFFF' : '#1B379C', fontSize: '11px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' } };
-      });
-      const total = cells.reduce((a, c) => a + (c.n || 0), 0);
-      const open = !!s.open[topic];
-      const qs = REAL[topic] && s.stage === 'Prelims' && s.exam !== 'UPPCS' ? REAL[topic] : [{ tag: (s.exam === 'UPPCS' ? 'UPPCS ' : 'UPSC ') + s.stage + ' [year]', text: '[Exact question wording from your depth map]', status: '—' }];
-      return {
-        topic, cells, open, qs, chev: open ? '▾' : '▸',
-        upsc: s.exam === 'UPPCS' ? '—' : total,
-        uppcs: s.exam === 'UPSC' ? '—' : Math.round(total * 0.8),
-        toggle: () => this.setState({ open: { ...s.open, [topic]: !open } }),
-      };
-    });
-    return {
-      years: YEARS.map((y) => "'" + String(y).slice(2)),
-      rows,
-      examTabs: ['Both', 'UPSC', 'UPPCS'].map((e) => ({ label: e, pick: () => this.setState({ exam: e }), style: tab(s.exam === e) })),
-      stageTabs: ['Prelims', 'Mains'].map((e) => ({ label: e, pick: () => this.setState({ stage: e }), style: tab(s.stage === e) })),
-      subjTabs: Object.keys(TOPICS).map((e) => ({ label: e, pick: () => this.setState({ subject: e, open: {} }), style: tab(s.subject === e) })),
-    };
-  }
+function useData(exam, stage) {
+  const [cache, setCache] = useState({});
+  const key = exam + '|' + stage;
+  useEffect(() => {
+    if (cache[key]) return;
+    fetch(FILES[key]).then((r) => r.json()).then((d) => setCache((c) => ({ ...c, [key]: d })));
+  }, [key]);
+  return cache[key];
 }
 
-Logic.prototype.render = function () {
-  const v = this.renderVals();
+// Normalise every map into: lines [{id, group, name, text, verdict, prepare, extra}] and questions [{lineId, year, ...}]
+function normalise(d, stage, paper) {
+  if (!d) return null;
+  if (stage === 'Prelims') {
+    const headName = Object.fromEntries(d.heads);
+    const lines = d.lines.map((l) => ({
+      id: l.head + '-' + l.sub, group: headName[l.head], name: l.name, verdict: l.verdict, prepare: l.prepare || [], pat: l.pat,
+    }));
+    const qs = d.q.map((q) => ({ ...q, lineId: q.head + '-' + q.sub }));
+    return { lines, qs, findings: d.findings, rbl: d.rbl || [], groups: d.heads.map((h) => h[1]) };
+  }
+  const p = d.papers.find((x) => x.paper === paper);
+  const lines = p.lines.map((l) => ({ id: l.code, group: l.sec, name: l.code + ' · ' + l.text, verdict: l.verdict, prepare: l.prepare || [], gaps: l.gaps || [] }));
+  const qs = p.q.map((q) => ({ ...q, lineId: q.line }));
+  return { lines, qs, findings: p.findings, rbl: [], groups: [...new Set(p.lines.map((l) => l.sec))] };
+}
+
+function Question({ q, stage, exam, showAns }) {
+  const [open, setOpen] = useState(false);
+  const reveal = open || showAns;
+  const why = stage === 'Mains' ? (q.why || 'S|').split('|') : null;
   return (
-<div style={{"background": "#F6F7FB", "color": "#0F1B2D", "fontFamily": "Inter,system-ui,sans-serif", "minHeight": "100vh", "display": "flex", "flexWrap": "wrap"}}>
-<div style={{"flex": "1 1 240px", "maxWidth": "100%"}}><Sidebar active="Prelims PYQs" /></div>
-
-<main style={{"flex": "999 1 560px", "minWidth": "0", "padding": "32px 40px", "boxSizing": "border-box"}}>
-<div style={{"fontSize": "14px", "color": "#5F6A7D"}}>PYQ Depth Maps</div>
-<h1 style={{"margin": "6px 0 0", "fontFamily": "'Space Grotesk', Inter, sans-serif", "fontSize": "34px", "letterSpacing": "-0.02em"}}>What the exam has asked, topic by topic</h1>
-<p style={{"margin": "10px 0 0", "fontSize": "15px", "color": "#556175", "maxWidth": "720px"}}>Every UPSC and UPPCS PYQ mapped to its syllabus topic. Darker cells mean more questions that year. Open a topic to see the exact questions, topper copies and your attempts.</p>
-
-<div style={{"display": "flex", "flexWrap": "wrap", "gap": "20px", "marginTop": "24px", "alignItems": "flex-end"}}>
-<div><div style={{"fontSize": "12px", "color": "#5F6A7D", "marginBottom": "8px"}}>Exam</div><div style={{"display": "flex", "gap": "8px"}}>{(v.examTabs || []).map((t, index) => (<React.Fragment key={index}><button onClick={t.pick} style={t.style}>{t.label}</button></React.Fragment>))}</div></div>
-<div><div style={{"fontSize": "12px", "color": "#5F6A7D", "marginBottom": "8px"}}>Stage</div><div style={{"display": "flex", "gap": "8px"}}>{(v.stageTabs || []).map((t, index) => (<React.Fragment key={index}><button onClick={t.pick} style={t.style}>{t.label}</button></React.Fragment>))}</div></div>
-<div><div style={{"fontSize": "12px", "color": "#5F6A7D", "marginBottom": "8px"}}>Subject</div><div style={{"display": "flex", "flexWrap": "wrap", "gap": "8px"}}>{(v.subjTabs || []).map((t, index) => (<React.Fragment key={index}><button onClick={t.pick} style={t.style}>{t.label}</button></React.Fragment>))}</div></div>
-</div>
-
-<div style={{"marginTop": "16px", "padding": "10px 14px", "background": "#E8EEFD", "borderRadius": "10px", "fontSize": "13px", "color": "#1B379C"}}>Demo pattern shown. Real counts and exact questions load from your depth maps.</div>
-
-<div style={{"marginTop": "16px", "background": "#FFFFFF", "border": "1px solid #E2E6EF", "borderRadius": "18px", "overflowX": "auto"}}>
-<div style={{"minWidth": "900px"}}>
-<div style={{"display": "grid", "gridTemplateColumns": "220px 70px 70px 1fr", "gap": "12px", "padding": "14px 20px", "borderBottom": "1px solid #E2E6EF", "fontSize": "12px", "color": "#5F6A7D", "alignItems": "end"}}>
-<span style={{"letterSpacing": "0.06em"}}>TOPIC</span><span>UPSC</span><span>UPPCS</span>
-<div style={{"display": "grid", "gridTemplateColumns": "repeat(13, minmax(0, 1fr))", "gap": "4px", "textAlign": "center"}}>{(v.years || []).map((y, index) => (<React.Fragment key={index}><span>{y}</span></React.Fragment>))}</div>
-</div>
-{(v.rows || []).map((r, index) => (<React.Fragment key={index}>
-<div style={{"borderBottom": "1px solid #E2E6EF"}}>
-<button onClick={r.toggle} aria-expanded={r.open} style={{"width": "100%", "display": "grid", "gridTemplateColumns": "220px 70px 70px 1fr", "gap": "12px", "alignItems": "center", "padding": "12px 20px", "background": "transparent", "border": "0", "textAlign": "left", "color": "#0F1B2D", "fontSize": "14px"}}>
-<span style={{"fontWeight": "500"}}>{r.chev} {r.topic}</span>
-<span style={{"fontWeight": "600", "color": "#2448C8"}}>{r.upsc}</span>
-<span style={{"fontWeight": "600", "color": "#3D4A5F"}}>{r.uppcs}</span>
-<span style={{"display": "grid", "gridTemplateColumns": "repeat(13, minmax(0, 1fr))", "gap": "4px"}}>{(r.cells || []).map((c, index) => (<React.Fragment key={index}><span style={c.style}>{c.n}</span></React.Fragment>))}</span>
-</button>
-{(r.open) ? (<>
-<div style={{"padding": "4px 20px 20px 44px", "display": "flex", "flexDirection": "column", "gap": "10px"}}>
-{(r.qs || []).map((q, index) => (<React.Fragment key={index}>
-<div style={{"background": "#F6F7FB", "border": "1px solid #E2E6EF", "borderRadius": "12px", "padding": "14px 16px"}}>
-<div style={{"display": "flex", "flexWrap": "wrap", "justifyContent": "space-between", "gap": "8px", "fontSize": "12px", "color": "#5F6A7D"}}><span>{q.tag}</span><span>{q.status}</span></div>
-<div style={{"fontSize": "14px", "lineHeight": "1.55", "marginTop": "6px"}}>{q.text}</div>
-<div style={{"display": "flex", "flexWrap": "wrap", "gap": "14px", "marginTop": "10px", "fontSize": "13px"}}><a href="/prelims/test-centre">Practise</a><a href="/mains/answer-lab">Model answer</a><a href="#">Topper copy</a><a href="/mains/error-book">My attempts</a></div>
-</div>
-</React.Fragment>))}
-</div>
-</>) : null}
-</div>
-</React.Fragment>))}
-</div>
-</div>
-
-<div style={{"display": "flex", "flexWrap": "wrap", "gap": "20px", "marginTop": "20px"}}>
-<div style={{"flex": "1 1 300px", "background": "#FFFFFF", "border": "1px solid #E2E6EF", "borderRadius": "18px", "padding": "22px"}}>
-<div style={{"fontSize": "12px", "letterSpacing": "0.08em", "color": "#5F6A7D", "fontWeight": "600"}}>UPSC ↔ UPPCS OVERLAP</div>
-<p style={{"margin": "10px 0 0", "fontSize": "14px", "lineHeight": "1.6", "color": "#3D4A5F"}}>Topics asked in both exams are marked, so one preparation covers two papers. UPPCS-only areas (UP Special) sit in their own section.</p>
-</div>
-<div style={{"flex": "1 1 300px", "background": "#FFFFFF", "border": "1px solid #E2E6EF", "borderRadius": "18px", "padding": "22px"}}>
-<div style={{"fontSize": "12px", "letterSpacing": "0.08em", "color": "#5F6A7D", "fontWeight": "600"}}>LEGEND</div>
-<div style={{"display": "flex", "gap": "6px", "alignItems": "center", "marginTop": "12px", "fontSize": "13px", "color": "#3D4A5F"}}>
-<span style={{"width": "22px", "height": "22px", "borderRadius": "5px", "background": "#EEF1F7"}}></span>0
-<span style={{"width": "22px", "height": "22px", "borderRadius": "5px", "background": "#C9D6FA", "marginLeft": "8px"}}></span>1
-<span style={{"width": "22px", "height": "22px", "borderRadius": "5px", "background": "#7E9AF0", "marginLeft": "8px"}}></span>2
-<span style={{"width": "22px", "height": "22px", "borderRadius": "5px", "background": "#2448C8", "marginLeft": "8px"}}></span>3+ questions
-</div>
-</div>
-</div>
-</main>
-</div>
+    <div style={{ background: '#F6F7FB', border: '1px solid #E2E6EF', borderRadius: 12, padding: '14px 16px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 12, color: '#5F6A7D' }}>
+        <span style={{ fontWeight: 700, color: '#0F1B2D' }}>{exam} {q.year}</span>
+        <span>Q{q.q}{q.marks ? ' · ' + q.marks + ' marks' : ''}</span>
+        {stage === 'Prelims' && q.wt && <span style={chip(WT[q.wt][1], WT[q.wt][2])}>{WT[q.wt][0]}</span>}
+        {why && <span style={chip(why[0] === 'E' ? '#E8EEFD' : '#EEF1F7', why[0] === 'E' ? '#1B379C' : '#3D4A5F')}>{why[0] === 'E' ? 'News' : 'Static'}</span>}
+        {q.up ? <span style={chip('#F1EBFE', '#5B2DB0')}>UP-specific</span> : null}
+        {q.flag ? <span style={chip('#F1EBFE', '#5B2DB0')}>Key disputed — check</span> : null}
+        {q.vp ? <span style={chip('#F1EBFE', '#5B2DB0')}>Wording summarised — verify</span> : null}
+        {q.sub && stage === 'Mains' && <span>{q.sub}</span>}
+      </div>
+      <div style={{ fontSize: 15, lineHeight: 1.6, marginTop: 8, whiteSpace: 'pre-line', fontWeight: 500 }}>{q.text || q.topic}</div>
+      {q.opts && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, marginTop: 10, fontSize: 14 }}>
+          {q.opts.map((o, i) => (
+            <div key={i} style={{ padding: '6px 10px', borderRadius: 8, background: reveal && q.ans === L[i] ? '#E8EEFD' : '#FFFFFF', border: '1px solid ' + (reveal && q.ans === L[i] ? '#2448C8' : '#E2E6EF'), fontWeight: reveal && q.ans === L[i] ? 600 : 400 }}>
+              ({L[i]}) {o}
+            </div>
+          ))}
+        </div>
+      )}
+      {stage === 'Prelims' && (
+        <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', fontSize: 13 }}>
+          {!showAns && <button onClick={() => setOpen(!open)} style={{ background: 'transparent', border: 0, color: '#2448C8', padding: 0, fontSize: 13, fontWeight: 600 }}>{open ? 'Hide answer' : 'Show answer'}</button>}
+          {reveal && !q.opts && <span><b>Answer {q.ans ? '(' + q.ans + ')' : ''}</b> · {q.fact}</span>}
+          {reveal && q.opts && q.ans && <span><b>Answer ({q.ans})</b></span>}
+          {q.url && <a href={q.url} target="_blank" rel="noreferrer">Full question ↗</a>}
+        </div>
+      )}
+      {stage === 'Prelims' && reveal && q.why && <div style={{ marginTop: 8, fontSize: 13, color: '#3D4A5F', lineHeight: 1.55 }}><b style={{ color: '#1B379C' }}>Why asked · </b>{q.why}</div>}
+      {why && why[1] && <div style={{ marginTop: 8, fontSize: 13, color: '#3D4A5F', lineHeight: 1.55 }}><b style={{ color: '#1B379C' }}>Why asked · </b>{why[1]}</div>}
+    </div>
   );
-};
+}
 
-export default function PyqMapsPage(props) {
-  return <Logic {...props} />;
+export default function PyqMapsPage() {
+  const [exam, setExam] = useState('UPSC');
+  const [stage, setStage] = useState('Prelims');
+  const [paper, setPaper] = useState('GS-II');
+  const [group, setGroup] = useState('All');
+  const [open, setOpen] = useState({});
+  const [search, setSearch] = useState('');
+  const [showAns, setShowAns] = useState(false);
+  useEffect(() => {
+    const st = new URLSearchParams(window.location.search).get('stage');
+    if (st === 'Mains') setStage('Mains');
+  }, []);
+  const raw = useData(exam, stage);
+  const m = useMemo(() => normalise(raw, stage, paper), [raw, stage, paper]);
+
+  const years = useMemo(() => (m ? [...new Set(m.qs.map((q) => q.year))].sort() : []), [m]);
+  const term = search.trim().toLowerCase();
+  const qsFiltered = m ? m.qs.filter((q) => !term || ((q.text || '') + ' ' + q.topic + ' ' + (q.fact || '') + ' ' + q.year).toLowerCase().includes(term)) : [];
+  const lines = m ? m.lines.filter((l) => group === 'All' || l.group === group) : [];
+
+  return (
+    <div style={{ background: '#F6F7FB', color: '#0F1B2D', minHeight: '100vh', display: 'flex', flexWrap: 'wrap' }}>
+      <div style={{ flex: '1 1 240px', maxWidth: '100%' }}><Sidebar active={stage === 'Mains' ? 'Mains PYQs' : 'Prelims PYQs'} /></div>
+      <main style={{ flex: '999 1 560px', minWidth: 0, padding: '32px 40px', boxSizing: 'border-box' }}>
+        <div style={{ fontSize: 14, color: '#5F6A7D' }}>PYQ Depth Maps</div>
+        <h1 style={{ margin: '6px 0 0', fontSize: 34, letterSpacing: '-0.02em' }}>What the exam has asked, topic by topic</h1>
+        <p style={{ margin: '10px 0 0', fontSize: 15, color: '#556175', maxWidth: 760 }}>
+          Every question mapped to its syllabus line, with the exact wording, the answer, and why it was asked.
+        </p>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 22, alignItems: 'flex-end' }}>
+          <div><div style={{ fontSize: 12, color: '#5F6A7D', marginBottom: 8 }}>Exam</div><div style={{ display: 'flex', gap: 8 }}>
+            {['UPSC', 'UPPCS'].map((e) => <button key={e} onClick={() => { setExam(e); setGroup('All'); setOpen({}); }} style={tab(exam === e)}>{e}</button>)}</div></div>
+          <div><div style={{ fontSize: 12, color: '#5F6A7D', marginBottom: 8 }}>Stage</div><div style={{ display: 'flex', gap: 8 }}>
+            {['Prelims', 'Mains'].map((e) => <button key={e} onClick={() => { setStage(e); setGroup('All'); setOpen({}); }} style={tab(stage === e)}>{e}</button>)}</div></div>
+          {stage === 'Mains' && <div><div style={{ fontSize: 12, color: '#5F6A7D', marginBottom: 8 }}>Paper</div><div style={{ display: 'flex', gap: 8 }}>
+            {['GS-I', 'GS-II'].map((e) => <button key={e} onClick={() => { setPaper(e); setGroup('All'); setOpen({}); }} style={tab(paper === e)}>{e}</button>)}</div></div>}
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#FFFFFF', border: '1px solid #CBD2DF', borderRadius: 10, padding: '9px 12px', minWidth: 240, flex: '1 1 240px', maxWidth: 380 }}>
+            <span style={{ fontSize: 13, color: '#5F6A7D' }}>Search</span>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="e.g. Governor, monsoon, 2024" aria-label="Search questions" style={{ border: 0, outline: 0, font: 'inherit', fontSize: 14, flex: 1, background: 'transparent' }} />
+          </label>
+        </div>
+
+        {!m && <div style={{ ...card, padding: 28, marginTop: 20, color: '#556175' }}>Loading the {exam} {stage} map…</div>}
+
+        {m && (
+          <>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 20 }}>
+              <div style={{ ...card, padding: '16px 18px', flex: '0 1 200px' }}>
+                <div style={{ fontSize: 12, color: '#5F6A7D' }}>Questions mapped</div>
+                <div style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: 30, fontWeight: 700 }}>{m.qs.length.toLocaleString('en-IN')}</div>
+                <div style={{ fontSize: 12, color: '#556175' }}>{years[0]}–{years[years.length - 1]} · {years.length} papers</div>
+              </div>
+              {m.findings.slice(0, 3).map((f, i) => (
+                <div key={i} style={{ ...card, padding: '16px 18px', flex: '1 1 260px' }}>
+                  <div style={{ fontSize: 14, fontWeight: 600 }}>{Array.isArray(f) ? f[0] : f}</div>
+                  {Array.isArray(f) && <div style={{ fontSize: 13, color: '#556175', marginTop: 4, lineHeight: 1.5 }}>{f[1]}</div>}
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18, alignItems: 'center' }}>
+              {['All', ...m.groups].map((g) => <button key={g} onClick={() => setGroup(g)} style={{ ...tab(group === g), padding: '7px 12px', fontSize: 13 }}>{g}</button>)}
+              {stage === 'Prelims' && (
+                <label style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: '#3D4A5F' }}>
+                  <input type="checkbox" checked={showAns} onChange={() => setShowAns(!showAns)} style={{ width: 18, height: 18, accentColor: '#2448C8' }} /> Show all answers
+                </label>
+              )}
+            </div>
+
+            <div style={{ ...card, marginTop: 14, overflowX: 'auto' }}>
+              <div style={{ minWidth: 900 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '300px 60px 1fr', gap: 12, padding: '12px 20px', borderBottom: '1px solid #E2E6EF', fontSize: 12, color: '#5F6A7D', alignItems: 'end' }}>
+                  <span style={{ letterSpacing: '0.06em' }}>SYLLABUS LINE</span><span>Qs</span>
+                  <div style={{ display: 'grid', gridTemplateColumns: `repeat(${years.length}, minmax(0, 1fr))`, gap: 4, textAlign: 'center' }}>{years.map((y) => <span key={y}>'{String(y).slice(2)}</span>)}</div>
+                </div>
+                {lines.map((l) => {
+                  const lq = qsFiltered.filter((q) => q.lineId === l.id).sort((a, b) => b.year - a.year || a.q - b.q);
+                  if (term && !lq.length) return null;
+                  const isOpen = !!open[l.id] || (term && lq.length > 0 && lq.length <= 12);
+                  return (
+                    <div key={l.id} style={{ borderBottom: '1px solid #E2E6EF' }}>
+                      <button onClick={() => setOpen({ ...open, [l.id]: !open[l.id] })} aria-expanded={isOpen} style={{ width: '100%', display: 'grid', gridTemplateColumns: '300px 60px 1fr', gap: 12, alignItems: 'center', padding: '12px 20px', background: 'transparent', border: 0, textAlign: 'left', color: '#0F1B2D', fontSize: 14 }}>
+                        <span><span style={{ fontWeight: 600 }}>{isOpen ? '▾' : '▸'} {l.name.length > 70 ? l.name.slice(0, 70) + '…' : l.name}</span><br /><span style={{ fontSize: 12, color: '#5F6A7D' }}>{l.group}</span></span>
+                        <span style={{ fontWeight: 700, color: '#2448C8' }}>{lq.length}</span>
+                        <span style={{ display: 'grid', gridTemplateColumns: `repeat(${years.length}, minmax(0, 1fr))`, gap: 4 }}>
+                          {years.map((y) => {
+                            const n = lq.filter((q) => q.year === y).length;
+                            return <span key={y} style={{ height: 26, borderRadius: 5, background: shade[Math.min(3, n)], color: n >= 2 ? '#FFFFFF' : '#1B379C', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{n || ''}</span>;
+                          })}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div style={{ padding: '0 20px 20px 34px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          {l.verdict && <div style={{ background: '#E8EEFD', borderRadius: 12, padding: '12px 14px', fontSize: 14, lineHeight: 1.55, color: '#1B379C' }}><b>Verdict · </b>{l.verdict}</div>}
+                          {l.prepare.length > 0 && (
+                            <div style={{ fontSize: 14, lineHeight: 1.6, color: '#3D4A5F' }}>
+                              <div style={{ fontSize: 12, letterSpacing: '0.06em', color: '#5F6A7D', fontWeight: 600 }}>PREPARE</div>
+                              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{l.prepare.map((p, i) => <li key={i}>{p}</li>)}</ul>
+                            </div>
+                          )}
+                          {l.pat && (
+                            <div style={{ fontSize: 14, lineHeight: 1.6, color: '#3D4A5F', background: '#F6F7FB', borderRadius: 12, padding: '12px 14px' }}>
+                              <div style={{ fontSize: 12, letterSpacing: '0.06em', color: '#5F6A7D', fontWeight: 600 }}>READING BETWEEN THE LINES</div>
+                              <div style={{ marginTop: 4 }}>{l.pat.why}</div>
+                              {l.pat.read && <div style={{ marginTop: 4 }}><b>How to use news · </b>{l.pat.read}</div>}
+                            </div>
+                          )}
+                          {l.gaps && l.gaps.length > 0 && <div style={{ fontSize: 13, color: '#556175' }}><b>Never asked yet · </b>{l.gaps.join(' · ')}</div>}
+                          {lq.map((q) => <Question key={q.year + '-' + q.q} q={q} stage={stage} exam={exam} showAns={showAns} />)}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            {exam === 'UPPCS' && stage === 'Prelims' && (
+              <div style={{ fontSize: 12, color: '#5F6A7D', marginTop: 10 }}>UPPCS Prelims shows the topic, answer and the fact tested; tap "Full question" for the original paper. 2025 answers are matched by topic (different booklet series).</div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
 }

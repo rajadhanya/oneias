@@ -3,17 +3,21 @@
 // Generated from design/Tests.dc.html by scripts/dc2tsx.py. Edit freely; regenerate only if you redesign.
 import React from 'react';
 
-const BANK = [
-  { id: 1, exam: 'UPSC', year: 2017, subject: 'Polity', sub: 'Political theory', q: 'Which one of the following statements is correct?', opts: ['Rights are claims of the State against the citizens.', 'Rights are privileges which are incorporated in the Constitution of a State.', 'Rights are claims of the citizens against the State.', 'Rights are privileges of a few citizens against the many.'], ans: 2, exp: 'Rights are claims an individual makes against the State, which the State recognises and enforces. They are not privileges, and they do not run from the State to the citizen.' },
-  { id: 2, exam: 'UPSC', year: 2017, subject: 'Polity', sub: 'Preamble', q: 'Which one of the following objectives is not embodied in the Preamble to the Constitution of India?', opts: ['Liberty of thought', 'Economic liberty', 'Liberty of expression', 'Liberty of belief'], ans: 1, exp: 'The Preamble secures liberty of thought, expression, belief, faith and worship. "Economic" appears only under Justice (social, economic and political), not under Liberty.' },
-  { id: 3, exam: 'UPSC', year: 2020, subject: 'Polity', sub: 'DPSP', q: 'Under the Indian Constitution, concentration of wealth violates', opts: ['the Right to Equality', 'the Directive Principles of State Policy', 'the Right to Freedom', 'the Concept of Welfare'], ans: 1, exp: 'Art. 39(c) directs the State to ensure that the economic system does not result in concentration of wealth and means of production to the common detriment.' },
-  { id: 4, exam: 'UPSC', year: 2015, subject: 'Polity', sub: 'DPSP', q: 'The ideal of "Welfare State" in the Indian Constitution is enshrined in its', opts: ['Preamble', 'Directive Principles of State Policy', 'Fundamental Rights', 'Seventh Schedule'], ans: 1, exp: 'DPSPs (Part IV) lay down the socio-economic goals the State must pursue — together they set out the ideal of a welfare state.' },
-  { id: 5, exam: 'UPSC', year: 2018, subject: 'Polity', sub: 'Political theory', q: 'Which one of the following reflects the most appropriate relationship between law and liberty?', opts: ['If there are more laws, there is less liberty.', 'If there are no laws, there is no liberty.', 'If there is liberty, laws have to be made by the people.', 'If laws are changed too often, liberty is in danger.'], ans: 1, exp: 'Liberty exists only within law — laws restrain others from interfering with you. Locke: "where there is no law, there is no freedom."' },
-  { id: 6, exam: 'UPSC', year: 2020, subject: 'Polity', sub: 'Fundamental Rights', q: 'Which one of the following categories of Fundamental Rights incorporates protection against untouchability as a form of discrimination?', opts: ['Right against Exploitation', 'Right to Freedom', 'Right to Constitutional Remedies', 'Right to Equality'], ans: 3, exp: 'Art. 17 (abolition of untouchability) falls within the Right to Equality group, Arts. 14–18.' },
-  { id: 7, exam: 'UPSC', year: 2013, subject: 'Geography', sub: 'Biogeography', q: 'Which of the following is/are unique characteristic/characteristics of equatorial forests?\n1. Presence of tall, closely set trees with crowns forming a continuous canopy\n2. Coexistence of a large number of species\n3. Presence of numerous varieties of epiphytes\nSelect the correct answer using the codes given below.', opts: ['1 only', '2 and 3 only', '1 and 3 only', '1, 2 and 3'], ans: 3, exp: 'Equatorial rainforests have a continuous multi-layered canopy, the highest species diversity, and abundant epiphytes (orchids, ferns) growing on trees.' },
-  { id: 8, exam: 'UPSC', year: 2014, subject: 'Geography', sub: 'Geomorphology', q: 'Which of the following phenomena might have influenced the evolution of organisms?\n1. Continental drift\n2. Glacial cycles\nSelect the correct answer using the code given below.', opts: ['1 only', '2 only', 'Both 1 and 2', 'Neither 1 nor 2'], ans: 2, exp: 'Continental drift isolated populations (e.g. marsupials of Australia); glacial cycles caused extinctions, migrations and speciation.' },
-  { id: 9, exam: 'UPSC', year: 2016, subject: 'Int. Relations', sub: 'Groupings', q: 'Which of the following is not a member of "Gulf Cooperation Council"?', opts: ['Iran', 'Saudi Arabia', 'Oman', 'Kuwait'], ans: 0, exp: 'GCC members: Saudi Arabia, UAE, Qatar, Kuwait, Bahrain and Oman. Iran is not a member.' },
-];
+// Real UPSC Prelims GS-I papers from the depth map (public/data/upsc-prelims.json), loaded on mount.
+let BANK = [];
+let SUBJECTS = [];
+const UPPCS_YEARS = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+function loadBank() {
+  return fetch('/data/upsc-prelims.json').then((r) => r.json()).then((d) => {
+    const head = Object.fromEntries(d.heads);
+    BANK = d.q.filter((q) => q.text && q.opts && q.ans).map((q) => ({
+      id: q.year * 1000 + q.q, exam: 'UPSC', year: q.year, num: q.q,
+      subject: head[q.head], sub: (d.subn[q.head] || {})[q.sub] || q.topic,
+      q: q.text, opts: q.opts, ans: L.indexOf(q.ans), exp: q.why || '', wt: q.wt,
+    }));
+    SUBJECTS = d.heads.map((h) => h[1]).filter((n) => BANK.some((q) => q.subject === n));
+  });
+}
 const MARK = { UPSC: { plus: 2, minus: 2 / 3, label: '+2 / −0.66 per question', paper: '100 questions · 200 marks' }, UPPCS: { plus: 4 / 3, minus: 4 / 9, label: '+1.33 / −0.44 per question', paper: '150 questions · 200 marks' } };
 const L = ['a', 'b', 'c', 'd'];
 const TAGS = [{ code: 'R1', label: '100% sure' }, { code: 'R2', label: 'Elimination' }, { code: 'R3', label: 'Pure guess' }];
@@ -34,12 +38,16 @@ const ST = {
 class Logic extends React.Component {
   constructor(p) {
     super(p);
-    this.state = { screen: 'setup', mode: 'year', year: 2020, exam: 'UPSC', subject: 'All', agreed: false, ids: [], cur: 0, resp: {}, draft: { opt: null, tag: null }, visited: {}, marked: {}, left: DURATION, warn: false, confirming: false };
+    this.state = { screen: 'setup', mode: 'year', year: 2026, loaded: false, exam: 'UPSC', subject: 'All', agreed: false, ids: [], cur: 0, resp: {}, draft: { opt: null, tag: null }, visited: {}, marked: {}, left: DURATION, warn: false, confirming: false };
   }
+  componentDidMount() { loadBank().then(() => this.setState({ loaded: true })); }
   componentWillUnmount() { clearInterval(this.t); }
   pool() {
     const s = this.state;
-    return BANK.filter((q) => q.exam === s.exam && (s.mode === 'year' ? q.year === s.year : (s.subject === 'All' || q.subject === s.subject)));
+    const list = BANK.filter((q) => q.exam === s.exam && (s.mode === 'year' ? q.year === s.year : (s.subject === 'All' || q.subject === s.subject)));
+    if (s.mode === 'year') return list.sort((a, b) => a.num - b.num);
+    // subject-wise: latest 100 questions, newest first
+    return list.sort((a, b) => b.year - a.year || a.num - b.num).slice(0, 100);
   }
   start() {
     const ids = this.pool().map((q) => q.id);
@@ -84,25 +92,25 @@ class Logic extends React.Component {
     v.modeOpts = [['year', 'Year-wise paper'], ['subject', 'Subject-wise']].map(([k, label]) => ({ label, pick: () => this.setState({ mode: k }), style: pill(s.mode === k) }));
     v.yearExamLabel = s.exam + ' Prelims GS Paper I, ' + MARK[s.exam].paper;
     const YEARS = [];
-    for (let y = 2025; y >= 2013; y--) YEARS.push(y);
+    for (let y = s.exam === 'UPSC' ? 2026 : 2025; y >= (s.exam === 'UPSC' ? 2013 : 2018); y--) YEARS.push(y);
     v.yearOpts = YEARS.map((y) => {
       const n = BANK.filter((q) => q.exam === s.exam && q.year === y).length;
       const on = s.year === y;
       return {
-        year: y, count: n ? n + (n === 1 ? ' Q' : ' Qs') + ' in demo' : 'from depth map',
+        year: y, count: n ? n + ' Qs' : (s.exam === 'UPPCS' ? 'answers only' : (s.loaded ? '—' : 'loading')),
         pick: () => this.setState({ year: y }),
         style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '12px 6px', borderRadius: '12px', background: on ? '#E8EEFD' : '#EEF1F7', border: '1px solid ' + (on ? '#2448C8' : '#CBD2DF'), color: on ? '#2448C8' : n ? '#0F1B2D' : '#5F6A7D' },
       };
     });
 
     // ---- setup
-    v.examOpts = ['UPSC', 'UPPCS'].map((e) => ({ label: e + ' Prelims', pick: () => this.setState({ exam: e, subject: 'All' }), style: pill(s.exam === e) }));
-    v.subjOpts = ['All', 'Polity', 'Geography', 'Int. Relations'].map((x) => ({ label: x, pick: () => this.setState({ subject: x }), style: pill(s.subject === x) }));
+    v.examOpts = ['UPSC', 'UPPCS'].map((e) => ({ label: e + ' Prelims', pick: () => this.setState({ exam: e, subject: 'All', year: e === 'UPSC' ? 2026 : 2025 }), style: pill(s.exam === e) }));
+    v.subjOpts = ['All', ...SUBJECTS].map((x) => ({ label: x, pick: () => this.setState({ subject: x }), style: pill(s.subject === x) }));
     v.paperLine = 'Real paper: ' + m.paper + '. Marking: ' + m.label + '. Unanswered questions carry no penalty.';
     v.agreed = s.agreed;
     v.toggleAgree = () => this.setState({ agreed: !s.agreed });
     v.cannotStart = !s.agreed || pool.length === 0;
-    v.setupNote = pool.length ? (s.mode === 'year' ? s.exam + ' ' + s.year + ' · ' : '') + 'Prototype bank: ' + pool.length + ' PYQs' : 'This paper will load from your ' + s.exam + ' Prelims depth maps — not in this prototype yet.';
+    v.setupNote = !s.loaded ? 'Loading real PYQ papers…' : pool.length ? s.exam + (s.mode === 'year' ? ' ' + s.year + ' paper · ' : ' · ') + pool.length + ' real PYQs with official options' + (s.mode === 'year' && pool.length < 100 ? ' (' + (100 - pool.length) + ' questions without text in the map are skipped)' : '') : (s.exam === 'UPPCS' ? 'UPPCS CBT needs the four options of each question — your UPPCS map has answers and facts only. Add the papers to unlock it.' : 'No questions for this choice.');
     v.start = () => this.start();
 
     // ---- test
@@ -219,7 +227,7 @@ class Logic extends React.Component {
         const a = s.resp[q.id];
         const ok = a && a.opt === q.ans;
         return {
-          tag: q.exam + ' ' + q.year + ' · ' + q.subject + ' → ' + q.sub + (a ? ' · tagged R' + a.tag : ''),
+          tag: q.exam + ' ' + q.year + ' Q' + q.num + ' · ' + q.subject + ' → ' + q.sub + (a ? ' · tagged R' + a.tag : ''),
           result: !a ? 'Not attempted' : ok ? 'Correct' : 'Wrong',
           resultStyle: { fontWeight: 600, color: !a ? '#5F6A7D' : ok ? '#2448C8' : '#3D4A5F' },
           q: q.q, yours: a ? '(' + L[a.opt] + ')' : '—', correct: '(' + L[q.ans] + ') ' + q.opts[q.ans], exp: q.exp,
@@ -446,7 +454,7 @@ I have read the instructions and am ready to begin.
 </div>
 </div>
 
-<h2 style={{"margin": "40px 0 0", "fontFamily": "'Space Grotesk', Inter, sans-serif", "fontSize": "24px"}}>Answer key with explanations</h2>
+<h2 style={{"margin": "40px 0 0", "fontFamily": "'Space Grotesk', Inter, sans-serif", "fontSize": "24px"}}>Answer key · why each question was asked</h2>
 <div style={{"display": "flex", "flexDirection": "column", "gap": "12px", "marginTop": "16px"}}>
 {(v.keyRows || []).map((k, index) => (<React.Fragment key={index}>
 <div style={{"background": "#FFFFFF", "border": "1px solid #E2E6EF", "borderRadius": "14px", "padding": "20px 22px"}}>
