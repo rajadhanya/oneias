@@ -5,7 +5,7 @@ import React from 'react';
 
 const NAV = [
   { title: 'My desk', items: [['Today', '/desk', ''], ['Progress', '/progress', '']] },
-  { title: 'Prelims', items: [['Prelims PYQs', '/pyq-maps', 'depth maps'], ['Test Centre', '/prelims/test-centre', 'CBT · R1/R2/R3'], ['Statement Drill', '/prelims/drill', 'true / false'], ['Prelims Mistakes', '/prelims/mistakes', 'mistake book'], ['Map Practice', '/prelims/map-practice', '']] },
+  { title: 'Prelims', items: [['Prelims PYQs', '/pyq-maps', 'depth maps'], ['Test Centre', '/prelims/test-centre', 'CBT · R1/R2/R3'], ['Statement Drill', '/prelims/drill', 'true / false'], ['Prelims Mistakes', '/prelims/mistakes', 'mistake book'], ['Map Practice', '/prelims/map-practice', ''], ['Plate Tectonics', '/prelims/plate-tectonics', '3D lab']] },
   { title: 'Mains', items: [['Mains PYQs', '/pyq-maps?stage=Mains', 'depth maps'], ['Answer Lab', '/mains/answer-lab', 'write + evaluate'], ['Question Decoder', '/mains/decoder', 'decode drills'], ['Error Book', '/mains/error-book', 'attempts']] },
   { title: 'Revise & connect', items: [['Revision', '/revision', ''], ['Library', '/library', ''], ['Community', '/community', '']] },
 ];
