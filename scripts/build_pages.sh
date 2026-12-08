@@ -17,3 +17,4 @@ c ErrorBook.dc.html app/mains/error-book/page.tsx ErrorBookPage
 c Revision.dc.html app/revision/page.tsx RevisionPage
 c Library.dc.html app/library/page.tsx LibraryPage
 c Community.dc.html app/community/page.tsx CommunityPage
+c PlateLab.dc.html app/prelims/plate-tectonics/page.tsx PlateTectonicsPage

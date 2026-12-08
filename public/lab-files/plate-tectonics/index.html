@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plate Tectonics Lab · OneIAS</title><link rel="icon" href="data:,">
+<meta name="claude:search" content="An interactive plate tectonics lab for UPSC and UPPSC geography: a 3D globe with all 52 plates, colour-coded boundaries, subduction teeth and moving plate arrows. Animated 3D cross-sections show divergent, convergent, transform and hotspot settings and complex zones such as Indonesia, the Philippines, the Molucca Sea, Japan and the Himalaya. Includes guided fly-through tours, a plate directory, map quizzes and previous-year questions with model answers.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: a field-geologist's lab bench at night — calm, exact, exam-sharp.
+   IDEA: an atlas plate that moves; the globe is the plate, the sections are the cut-away drawings.
+   PICTURE: a living 3D globe with every plate boundary drawn and plates gliding, then cut-away blocks.
+   COLOUR and TYPE: deep-sea navy ground, sky blue, signal coral; boundaries red/yellow/violet/green. Fraunces titles, Hanken Grotesk text.
+   LAYOUT: full-bleed globe studio first, then the 3D section lab, zones, plate directory, practice, PYQs. */
+:root{color-scheme:light;--bg:#F6F7FB;--bg2:#EEF1F7;--card:#FFFFFF;--line:#E2E6EF;--ink:#0F1B2D;--mut:#556175;--sky:#2448C8;--pink:#7C4DDB;--div:#ff6b5b;--sub:#ffd23f;--col:#c792ff;--tra:#4fe3a0;--ok:#2448C8;--bad:#7C4DDB}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-0.01em;line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(4vw,14px)}
+.wrap{max-width:1320px;margin:0 auto}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:40px;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--sky)}
+.btn.pri{background:var(--sky);color:#fff;border-color:var(--sky)}
+.btn.sm{padding:6px 10px;min-height:34px;font-size:14px}
+.chip{background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--sky);color:#fff;border-color:var(--sky);font-weight:600}
+.mut{color:var(--mut)}
+.k{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:18px;padding:10px max(4vw,14px);flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.01em;white-space:nowrap;font-family:"Space Grotesk",Inter,sans-serif;color:var(--ink);text-decoration:none;font-size:18px}.brand b{color:var(--sky)}
+.crumb{color:var(--mut);font-size:14px;white-space:nowrap}
+.nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:7px 11px;border-radius:8px}
+.nav a:hover{background:#E8EEFD}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><b>One</b>IAS</a><div class="crumb"><a href="/prelims/plate-tectonics" style="color:inherit">GS-I · Geomorphology · Plate tectonics</a></div>
+  <nav class="nav" aria-label="Sections"><a href="#globe">Globe</a><a href="#lab">3D sections</a><a href="#zones">Complex zones</a><a href="#plates">All plates</a><a href="#practice">Practice</a><a href="#pyq">PYQs</a></nav>
+</div></header>
+
+<style>
+.studio{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0;background:radial-gradient(1200px 700px at 35% 40%,#0e3257 0%,#071a2e 70%);border-bottom:1px solid var(--line)}
+.stage{position:relative;height:min(78vh,820px);min-height:520px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:14px;top:14px;right:14px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud .chip{background:rgba(7,26,46,.75);color:#fff;border-color:#1f4468}.hud .chip[aria-pressed=true]{background:#8fd3ff;color:#04223b;border-color:#8fd3ff}
+.legend{position:absolute;left:14px;bottom:14px;color:#eaf3fb;background:rgba(7,26,46,.82);border:1px solid #1f4468;border-radius:12px;padding:10px 12px;font-size:13px;display:grid;gap:3px;max-width:min(330px,70%)}
+.legend .tooth{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:9px solid var(--sub);margin:0 8px 0 4px;vertical-align:-1px}
+.title-over{position:absolute;right:14px;bottom:14px;text-align:right;pointer-events:none;max-width:56%}
+.title-over h1{font-size:clamp(26px,3vw,42px);text-shadow:0 2px 12px #000}
+.stage.near .title-over{opacity:0}.title-over{transition:opacity .4s}
+.title-over p{margin:6px 0 0;color:#c9d8e6;font-size:15px}.title-over h1{color:#fff}.legend .mut{color:#9fb8cf}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-50%);font-size:12px;white-space:nowrap;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;font-weight:600;transition:opacity .25s}
+.lb.pl{font-size:13px;letter-spacing:.02em;color:#fff;font-weight:700}
+.lb.ft{font-weight:500;font-size:11.5px;padding-left:12px;transform:translate(-6px,-50%)}
+.lb.ft::before{content:"";position:absolute;left:0;top:50%;width:7px;height:7px;margin-top:-4px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.lb.ft.on{font-size:13px;font-weight:700;color:#fff;background:rgba(7,26,46,.85);padding:2px 8px 2px 16px;border-radius:6px;border:1px solid var(--c)}
+.lb.ft.on::before{left:5px}
+.lb.dim{opacity:.18}
+.side{border-left:1px solid var(--line);background:#FFFFFF;display:flex;flex-direction:column;max-height:min(78vh,820px);min-height:520px}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;padding:12px 6px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--sky)}
+.pane{padding:16px 18px;overflow-y:auto;flex:1}
+.pane h3{font-size:22px;margin-bottom:4px}
+.pane h4{margin:14px 0 6px;font-size:13px;text-transform:none;color:var(--sky);font-weight:700}
+.pane p{margin:6px 0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin:8px 0}
+.facts dt{color:var(--mut)}.facts dd{margin:0}
+.nbl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nbl li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.nbl b{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;color:#04223b}
+.t-div{background:var(--div)}.t-sub{background:var(--sub)}.t-col{background:var(--col)}.t-tra{background:var(--tra)}
+.tour-list{display:grid;gap:8px}
+.tour-list button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tour-list button:hover{border-color:var(--sky)}
+.tour-list small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.player{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:6px 0 10px}
+.prog i{display:block;height:100%;background:var(--sky);width:0}
+.steptxt{font-size:16px;line-height:1.6}
+.steptxt b{color:var(--sky)}
+.result{background:#F1EBFE;border-left:3px solid var(--pink);padding:8px 10px;border-radius:0 8px 8px 0;margin:10px 0;font-size:14.5px}
+.qbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.qbox .q{font-weight:600;font-size:17px}
+.score{font-size:14px;color:var(--mut)}
+.fb{margin-top:8px;font-size:14.5px}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.opts{display:grid;gap:6px;margin-top:8px}
+.opts button{text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+.opts button.ok{border-color:var(--ok);background:#E8EEFD;font-weight:600}
+.opts button.no{border-color:var(--bad);background:#F1EBFE;text-decoration:line-through}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#9fb8cf;font-size:15px}
+@media(max-width:600px){.legend{font-size:11px;padding:6px 8px;max-width:62%}.legend .mut{display:none}}
+@media(max-width:980px){.studio{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line);max-height:none}.stage{height:62vh;min-height:420px}.title-over{display:none}}
+</style>
+<section id="globe" class="studio" aria-label="3D tectonic globe">
+  <div class="stage" id="stage">
+    <div class="loading" id="gload">Loading the globe… <span id="gpct"></span></div>
+    <canvas id="gcv"></canvas>
+    <div class="labels" id="glabels"></div>
+    <div class="hud" role="group" aria-label="Globe layers">
+      <button class="chip" data-layer="fill" aria-pressed="true">Plate colours</button>
+      <button class="chip" data-layer="bounds" aria-pressed="true">Boundaries</button>
+      <button class="chip" data-layer="arrows" aria-pressed="true">Plate motion</button>
+      <button class="chip" data-layer="names" aria-pressed="true">Plate names</button>
+      <button class="chip" data-layer="feat" aria-pressed="false">Volcanoes, trenches, quakes</button>
+      <button class="chip" data-layer="spin" aria-pressed="true">Spin</button>
+    </div>
+    <div class="legend" aria-label="Map key">
+      <div><span class="k" style="background:var(--div)"></span>Divergent (ridge / rift)</div>
+      <div><span class="k" style="background:var(--sub)"></span><span class="tooth"></span>Subduction — teeth point to the overriding plate</div>
+      <div><span class="k" style="background:var(--col)"></span>Collision / other convergence</div>
+      <div><span class="k" style="background:var(--tra)"></span>Transform (slide past)</div>
+      <div class="mut" style="font-size:12px">Boundaries: Bird (2003) PB2002 model, 52 plates. Drag to turn, scroll or pinch to zoom, click a plate.</div>
+    </div>
+    <div class="title-over"><h1>Every plate, every boundary, moving</h1><p>Click any plate to see who it meets, how, and what that built.</p></div>
+  </div>
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="info">Plate</button>
+      <button role="tab" aria-selected="false" data-tab="tours">3D tours</button>
+      <button role="tab" aria-selected="false" data-tab="quiz">Map practice</button>
+    </div>
+    <div class="pane" id="pane-info"></div>
+    <div class="pane" id="pane-tours" hidden></div>
+    <div class="pane" id="pane-quiz" hidden></div>
+  </aside>
+</section>
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;margin-top:18px}
+.lab-stage{position:relative;height:min(64vh,620px);min-height:420px;border-radius:16px;overflow:hidden;background:linear-gradient(#0d3256,#061628);border:1px solid var(--line)}
+.lab-stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.lab-stage .labels{position:absolute;inset:0}
+.sl{position:absolute;transform:translate(-50%,-100%);font-size:12.5px;font-weight:600;white-space:nowrap;background:rgba(4,22,40,.82);border:1px solid rgba(143,211,255,.45);border-radius:6px;padding:2px 7px;color:#fff;pointer-events:none;transition:opacity .3s}
+.sl::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;background:rgba(143,211,255,.7)}
+.sl.hot{border-color:var(--pink);background:rgba(60,10,30,.85)}
+.lab-ctrl{position:absolute;left:12px;bottom:12px;right:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lab-ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--sky)}
+.lab-cap{position:absolute;left:12px;top:12px;right:12px;font-size:14px;color:#fff;background:rgba(4,22,40,.78);border-radius:10px;padding:8px 12px;border:1px solid var(--line)}
+.lab-cap b{color:#8fd3ff}
+.scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.grp{font-size:13px;color:var(--mut);margin:14px 0 2px;font-weight:600}
+.expl h3{font-size:26px}
+.expl .sub{color:var(--mut);margin:4px 0 10px}
+.expl ol{padding-left:20px;margin:8px 0;display:grid;gap:6px}
+.expl ol li{cursor:pointer;border-radius:6px;padding:2px 4px}
+.expl ol li.cur{background:#E8EEFD;outline:1px solid #C9D6FA}
+.expl ul{padding-left:18px;margin:6px 0;display:grid;gap:4px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}
+.box h4{margin:0 0 4px;font-size:14px;color:var(--sky)}
+.trap{border-color:rgba(255,111,145,.5)}
+.trap h4{color:var(--pink)}
+@media(max-width:900px){.lab{grid-template-columns:1fr}}
+</style>
+<section id="lab" class="band"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.4vw,44px)">3D sections: what happens under each boundary</h2>
+  <p class="mut" style="max-width:70ch">Each block is cut open so you can watch the plates move, melt and crumple. Drag to turn the block, use the slider to scrub time. Vertical scale is exaggerated so thin crust stays visible.</p>
+  <div class="grp">Boundary types</div><div class="scene-tabs" id="tabsA"></div>
+  <div class="grp">Complex zones</div><div class="scene-tabs" id="tabsB"></div>
+  <div class="lab">
+    <div class="lab-stage" id="labStage"><canvas id="lcv"></canvas><div class="labels" id="llabels"></div>
+      <div class="lab-cap" id="labCap"></div>
+      <div class="lab-ctrl"><button class="btn sm" id="labPlay">Pause</button><input type="range" id="labT" min="0" max="1000" value="0" aria-label="Time"><button class="btn sm" id="labGlobe">See it on the globe</button></div>
+    </div>
+    <div class="expl" id="labText"></div>
+  </div>
+</div></section>
+
+<style>
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;margin-top:16px}
+.zc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.zc h3{font-size:20px}
+.zc p{margin:0;color:var(--mut);font-size:14.5px}
+.zc .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.zc .res{font-size:14px;color:var(--ink)}
+.zc .res b{color:var(--pink)}
+</style>
+<section id="zones" class="band" style="background:var(--bg2)"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.4vw,44px)">Complex zones: where many plates jostle</h2>
+  <p class="mut" style="max-width:72ch">Each zone has a guided 3D fly-through on the globe (it plays like a short film, with optional voice) and, where it helps, a cut-away section. Results are in pink: what the interaction built.</p>
+  <div class="zgrid" id="zgrid"></div>
+</div></section>
+
+<style>
+.pfilter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.pfilter input{flex:1 1 240px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font:inherit;font-size:16px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-top:14px}
+.pc{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.pc h3{font-size:19px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pc h3 small{font-family:"Hanken Grotesk";font-size:12px;color:var(--mut);font-weight:500;white-space:nowrap}
+.pc p{margin:6px 0}
+.pc .nbs{font-size:13.5px;color:var(--mut)}
+</style>
+<section id="plates" class="band"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.4vw,44px)">All 52 plates and what they built</h2>
+  <p class="mut" style="max-width:72ch">NCERT counts 7 major plates (it merges India and Australia into the Indo-Australian plate, and Nubia and Somalia into the African plate). The PB2002 model behind this globe splits them, which is why the counts differ. Neighbours and boundary lengths below are measured from the model.</p>
+  <div class="pfilter"><input id="pq" type="search" placeholder="Search a plate, feature or country, e.g. Sunda, Andes, Timor" aria-label="Search plates"><div id="pcat" class="scene-tabs" style="margin:0"></div></div>
+  <div class="pgrid" id="pgrid"></div>
+</div></section>
+
+<style>
+.prac{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:16px}
+.mcq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mcq .meta{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.mcq .qt{white-space:pre-line;margin:6px 0;font-weight:500}
+.mcq details{margin-top:8px}
+.mcq summary{cursor:pointer;color:var(--sky);font-weight:600}
+.exp{font-size:14.5px;margin-top:6px}
+.why{font-size:14px;margin-top:8px;background:#E8EEFD;border-left:3px solid var(--sky);padding:6px 10px;border-radius:0 8px 8px 0}
+.ans{font-size:15px;line-height:1.6}
+.ans h5{margin:12px 0 4px;font-size:14px;color:var(--sky)}
+.ans ul{padding-left:18px;margin:4px 0}
+.ans p{margin:6px 0}
+</style>
+<section id="practice" class="band" style="background:var(--bg2)"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.4vw,44px)">Practice: concept questions on complex zones</h2>
+  <p class="mut">Practice questions written for this page (not PYQs). Answer first, then open the explanation. Map practice on the globe is in the globe's <b>Map practice</b> tab.</p>
+  <div class="score" id="pscore"></div>
+  <div class="prac" id="pracq"></div>
+</div></section>
+
+<section id="pyq" class="band"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.4vw,44px)">PYQs on plates, volcanoes and earthquakes</h2>
+  <p class="mut" style="max-width:74ch">Exact wording from the OneIAS UPSC Prelims and Mains depth maps (2013–2026), labelled UPSC. Prelims questions carry the answer, the reasoning and why UPSC asked it. Mains questions carry a model answer. Where a question ends in "…", the full wording is still being verified [verify wording].</p>
+  <div class="scene-tabs" id="pyqTabs"></div>
+  <div class="prac" id="pyqList"></div>
+  <p class="mut" style="font-size:13px;margin-top:18px">Sources: question text from the OneIAS UPSC Prelims and Mains depth maps. Plate boundaries and plate outlines from P. Bird (2003), "An updated digital model of plate boundaries", <i>G³</i> 4(3), via the fraxen/tectonicplates GeoJSON. Earth imagery: NASA Blue Marble. Plate speeds are rounded textbook values; recent events checked against USGS, GFZ, BMKG and news reports up to December 2026.</p>
+</div></section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

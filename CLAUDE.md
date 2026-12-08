@@ -28,11 +28,17 @@ deploys to production on Vercel, so keep changes small, working and on-brand.
 |---|---|
 | Home | `/` |
 | My desk | `/desk`, `/progress` |
-| Prelims | `/pyq-maps`, `/prelims/test-centre`, `/prelims/drill`, `/prelims/mistakes`, `/prelims/map-practice` |
+| Prelims | `/pyq-maps`, `/prelims/test-centre`, `/prelims/drill`, `/prelims/mistakes`, `/prelims/map-practice`, `/prelims/plate-tectonics` |
 | Mains | `/pyq-maps`, `/mains/answer-lab`, `/mains/decoder`, `/mains/error-book` |
 | Revise & connect | `/revision`, `/library`, `/community` |
 
 A new page must also be added to the `NAV` list in `components/Sidebar.tsx`, under Prelims or Mains.
+
+## Labs (static 3D tools)
+- `public/lab-files/plate-tectonics/` is the Plate Tectonics Lab: a standalone Three.js page (globe, 3D sections, tours,
+  practice, PYQs) served at `/lab-files/plate-tectonics/index.html`. Its overview page is `/prelims/plate-tectonics`.
+  Content lives in `js/data.js`; plate boundaries are Bird (2003) PB2002. The 3D globe and sections keep a dark viewport
+  (space and rock), everything around them follows the light design rules.
 
 ## Design rules (do not break)
 - Light theme only. Background `#F6F7FB`, cards white with `1px solid #E2E6EF` and 16–20px radius,

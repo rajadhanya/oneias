@@ -16,7 +16,7 @@ ROUTES = {
     'PYQMaps.dc.html': '/pyq-maps', 'Tests.dc.html': '/prelims/test-centre', 'Drill.dc.html': '/prelims/drill',
     'PrelimsMistakes.dc.html': '/prelims/mistakes', 'MapPractice.dc.html': '/prelims/map-practice',
     'AnswerLab.dc.html': '/mains/answer-lab', 'Decoder.dc.html': '/mains/decoder', 'ErrorBook.dc.html': '/mains/error-book',
-    'Revision.dc.html': '/revision', 'Library.dc.html': '/library', 'Community.dc.html': '/community',
+    'Revision.dc.html': '/revision', 'PlateLab.dc.html': '/prelims/plate-tectonics', 'Library.dc.html': '/library', 'Community.dc.html': '/community',
 }
 VOID = {'input', 'img', 'br', 'hr', 'meta', 'link', 'source'}
 SVG_KEEP = {'viewBox', 'preserveAspectRatio'}
