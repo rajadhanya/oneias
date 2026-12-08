@@ -4,6 +4,7 @@
 // PYQ wording is read from public/data/upsc-prelims.json by year + question number, never retyped here.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Sidebar from '@/components/Sidebar';
+import { Flashcard, ProgressPanel, loadStore, saveStore, addRun } from './parts';
 
 const C = { first: '#2448C8', late: '#8FA6E8', missed: '#9AA4B5', reveal: '#E8A33D', wrong: '#7C4DDB' };
 const card = { background: '#FFFFFF', border: '1px solid #E2E6EF', borderRadius: 18 };
@@ -13,27 +14,6 @@ const L = ['a', 'b', 'c', 'd'];
 const VB0 = { x: 0, y: -10, w: 600, h: 820 };
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-
-function FactCard({ data, id }) {
-  if (!id) return <div style={{ ...card, padding: 18, color: '#556175', fontSize: 14 }}>The card for each place appears here after you answer.</div>;
-  const c = data.countries[id];
-  if (c) return (
-    <div style={{ ...card, padding: 18 }}>
-      <h3 style={{ margin: 0, fontSize: 24 }}>{c.n}</h3>
-      <div style={{ color: '#556175', fontSize: 14, margin: '2px 0 8px' }}>Capital: {c.cap} · {c.lang}{c.terr ? ' · ' + c.terr : ''}</div>
-      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.55 }}>{c.f.map((x, i) => <li key={i}>{x}</li>)}</ul>
-    </div>
-  );
-  const o = data.byId[id];
-  return (
-    <div style={{ ...card, padding: 18 }}>
-      <h3 style={{ margin: 0, fontSize: 24 }}>{o.n}{o.tag ? <span style={{ marginLeft: 8, fontFamily: 'Inter', fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 999, background: '#E8EEFD', color: '#1B379C', verticalAlign: 'middle' }}>{o.tag}</span> : null}</h3>
-      <div style={{ color: '#556175', fontSize: 14, margin: '2px 0 8px' }}>{o.w} · {o.ty}</div>
-      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.55 }}>{o.f.map((x, i) => <li key={i}>{x}</li>)}</ul>
-      {o.t ? <div style={{ marginTop: 10, background: '#F1EBFE', color: '#5B2DB0', borderRadius: 10, padding: '8px 12px', fontSize: 14 }}><b>Exam trap:</b> {o.t}</div> : null}
-    </div>
-  );
-}
 
 export default function SouthAmericaMapPage() {
   const [data, setData] = useState(null);
@@ -47,6 +27,10 @@ export default function SouthAmericaMapPage() {
   const [secs, setSecs] = useState(0);
   const boxRef = useRef(null);
   const drag = useRef(null);
+  const pending = useRef(null);
+  const [store, setStore] = useState({ runs: [], places: {} });
+  useEffect(() => { setStore(loadStore()); }, []);
+  const record = (run, res) => setStore((s) => { const n = addRun(s, run, res); saveStore(n); return n; });
 
   useEffect(() => {
     fetch('/data/maps/south-america.json').then((r) => r.json()).then((d) => {
@@ -83,8 +67,8 @@ export default function SouthAmericaMapPage() {
     setG({ q, i: 0, tries: 0, res: {}, wrong: null, reveal: false, missed: [], opts: mode === 'name' ? makeOpts(q[0]) : null, retry: !!only });
   }
   function makeOpts(id) { return shuffle([id, ...shuffle(pool.map((o) => o.id).filter((x) => x !== id)).slice(0, 3)]); }
-  useEffect(() => { start(); }, [deckK, mode, data, pyqs.length]);
-  const running = !!(g && g.q && g.i < g.q.length);
+  useEffect(() => { const only = pending.current; pending.current = null; start(only || undefined); }, [deckK, mode, data, pyqs.length]);
+  const running = !!(g && ((g.q && g.i < g.q.length) || (g.order && g.i < g.order.length)));
   useEffect(() => { if (!running) return; const t = setInterval(() => setSecs((x) => x + 1), 1000); return () => clearInterval(t); }, [running]);
 
   const target = g && g.q ? g.q[g.i] : null;
@@ -95,7 +79,13 @@ export default function SouthAmericaMapPage() {
       const i = g.i + 1;
       setFact(target);
       setMsg(r === 'first' ? 'Correct.' : r === 'late' ? 'Got it.' : 'Noted. It is in your missed list for a replay.');
-      setG({ ...g, res: { ...g.res, [target]: r }, missed: r === 'missed' ? [...g.missed, target] : g.missed, i, tries: 0, wrong: null, tried: [], reveal: false, opts: mode === 'name' && i < g.q.length ? makeOpts(g.q[i]) : null });
+      const res = { ...g.res, [target]: r };
+      if (i >= g.q.length) {
+        const v = Object.values(res), first = v.filter((x) => x === 'first').length, late = v.filter((x) => x === 'late').length;
+        const missed = r === 'missed' ? [...g.missed, target] : g.missed;
+        record({ t: Date.now(), deck: deckK, mode, n: g.q.length, first, late, miss: missed.length, missed, secs, pct: Math.round((first / g.q.length) * 100), retry: g.retry }, res);
+      }
+      setG({ ...g, res, missed: r === 'missed' ? [...g.missed, target] : g.missed, i, tries: 0, wrong: null, tried: [], reveal: false, opts: mode === 'name' && i < g.q.length ? makeOpts(g.q[i]) : null });
     } else if (!g.reveal) {
       const tries = g.tries + 1;
       setMsg(!id ? 'No place there. Click nearer a pin.' : tries >= 3 ? 'It is highlighted in amber. ' + (mode === 'pin' ? 'Click it to continue.' : 'Pick it to continue.') : 'That is ' + nameOf(id) + '. Try again (' + (3 - tries) + ' left).');
@@ -219,7 +209,7 @@ export default function SouthAmericaMapPage() {
         </div>
 
         <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {isPyq ? <PyqPanel pyqs={pyqs} g={g} setG={setG} setFact={setFact} start={start} /> : mode === 'learn' ? (
+          {isPyq ? <PyqPanel pyqs={pyqs} g={g} setG={setG} setFact={setFact} start={start} onDone={(ok, n) => record({ t: Date.now(), deck: 'pyq', mode: 'quiz', n, first: ok, late: 0, miss: n - ok, missed: [], secs, pct: Math.round((ok / n) * 100) }, {})} /> : mode === 'learn' ? (
             <div style={{ background: '#2448C8', color: '#FFFFFF', borderRadius: 18, padding: 22 }}>
               <div style={{ fontSize: 12, letterSpacing: '0.08em', fontWeight: 600, opacity: 0.85 }}>LEARN</div>
               <div style={{ ...head, fontSize: 26, fontWeight: 700, marginTop: 6 }}>Tap any {isCty ? 'country' : 'pin'} to read its card</div>
@@ -260,9 +250,21 @@ export default function SouthAmericaMapPage() {
               {[['Score', pct], ['Done', g.i + ' / ' + g.q.length], ['Time', fmt(secs)]].map(([n, v]) => <div key={n} style={{ ...card, borderRadius: 14, padding: 12 }}><div style={{ fontSize: 12, color: '#5F6A7D' }}>{n}</div><div style={{ ...head, fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{v}</div></div>)}
             </div>
           ) : null}
-          <FactCard data={data} id={fact} />
+          {!isPyq && mode !== 'learn' && g && g.q ? (
+            <div style={{ fontSize: 13, color: '#3D4A5F', display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+              <span><b style={{ color: '#2448C8' }}>{first}</b> first try</span>
+              <span><b style={{ color: '#1B379C' }}>{Object.values(g.res).filter((r) => r === 'late').length}</b> after a wrong click</span>
+              <span><b style={{ color: '#556175' }}>{g.missed.length}</b> missed</span>
+            </div>
+          ) : null}
+          <div id="flashcard"><Flashcard key={fact || 'none'} data={data} id={fact} /></div>
         </div>
       </div>
+
+      <ProgressPanel store={store} deck={deck} items={isPyq ? null : pool} nameOf={nameOf}
+        onPick={(id) => { setFact(id); setTimeout(() => document.getElementById('flashcard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }}
+        onDrill={(ids) => { if (mode === 'learn') { pending.current = ids; setMode('pin'); } else start(ids); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        onReset={() => { const e = { runs: [], places: {} }; saveStore(e); setStore(e); }} />
 
       <FactTable data={data} deck={deck} pool={pool} pyqs={pyqs} isCty={isCty} isPyq={isPyq} />
     </Shell>
@@ -272,7 +274,7 @@ export default function SouthAmericaMapPage() {
 const zbtn = { width: 44, height: 44, borderRadius: 10, border: '1px solid #CBD2DF', background: '#FFFFFF', color: '#0F1B2D', fontSize: 20 };
 const ghost = { minHeight: 44, borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600, background: 'transparent', color: '#FFFFFF', border: '1px solid rgba(255,255,255,.7)' };
 
-function PyqPanel({ pyqs, g, setG, setFact, start }) {
+function PyqPanel({ pyqs, g, setG, setFact, start, onDone }) {
   if (!pyqs.length || !g || !g.order) return <div style={{ ...card, padding: 20 }}>Loading the questions…</div>;
   if (g.i >= g.order.length) return (
     <div style={{ background: '#2448C8', color: '#FFFFFF', borderRadius: 18, padding: 22 }}>
@@ -297,7 +299,7 @@ function PyqPanel({ pyqs, g, setG, setFact, start }) {
       {g.pick != null ? (
         <div style={{ marginTop: 12, fontSize: 14, lineHeight: 1.55 }}>
           <b>{g.pick === ans ? 'Right.' : 'Answer (' + q.ans + ').'}</b> {p.e}
-          <div><button onClick={() => { setG({ ...g, i: g.i + 1, pick: null }); setFact(null); }} style={{ ...tab(true), marginTop: 12 }}>Next question</button></div>
+          <div><button onClick={() => { if (g.i + 1 >= g.order.length) onDone(g.ok, g.order.length); setG({ ...g, i: g.i + 1, pick: null }); setFact(null); }} style={{ ...tab(true), marginTop: 12 }}>Next question</button></div>
         </div>
       ) : null}
     </div>
