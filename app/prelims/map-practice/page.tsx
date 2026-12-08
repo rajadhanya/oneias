@@ -116,6 +116,12 @@ Logic.prototype.render = function () {
 <div style={{"display": "flex", "gap": "8px", "alignItems": "center"}}><span style={{"width": "14px", "height": "14px", "borderRadius": "3px", "background": "#E8A33D"}}></span>Shown after 3 misses — click it to continue</div>
 </div>
 
+<a href="/prelims/map-practice/south-america" style={{"display": "block", "background": "#FFFFFF", "border": "1px solid #C9D6FA", "borderRadius": "14px", "padding": "16px", "minHeight": "44px", "color": "#0F1B2D"}}>
+<div style={{"fontSize": "12px", "letterSpacing": "0.08em", "fontWeight": "600", "color": "#2448C8"}}>WORLD MAPS</div>
+<div style={{"fontFamily": "'Space Grotesk', Inter, sans-serif", "fontSize": "18px", "fontWeight": "700", "marginTop": "4px"}}>South America →</div>
+<div style={{"fontSize": "13px", "color": "#556175", "marginTop": "2px"}}>Countries, lakes, peaks and volcanoes, volcanoes in the news, UPSC PYQs</div>
+</a>
+
 <div style={{"background": "#E8EEFD", "borderRadius": "14px", "padding": "16px", "fontSize": "13px", "lineHeight": "1.6", "color": "#1B379C"}}>
 <div style={{"fontWeight": "600"}}>More map sets</div>
 Rivers & tributaries · Mountain passes · Tiger reserves & Ramsar sites · World straits & hotspots in the news · UP districts & divisions (UPPCS)
