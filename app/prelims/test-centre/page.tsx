@@ -22,6 +22,17 @@ const MARK = { UPSC: { plus: 2, minus: 2 / 3, label: '+2 / −0.66 per question'
 const L = ['a', 'b', 'c', 'd'];
 const TAGS = [{ code: 'R1', label: '100% sure' }, { code: 'R2', label: 'Elimination' }, { code: 'R3', label: 'Pure guess' }];
 const DURATION = 2 * 60 * 60;
+const SET_SIZE = 100;
+const WT_LABEL = { N: 'News-triggered', L: 'Likely / recurring', S: 'Static' };
+// Saved attempts live in this browser only (localStorage), newest first.
+const STORE = 'oneias.testAttempts.v1';
+const readAttempts = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (_) { return []; } };
+const writeAttempts = (a) => { try { localStorage.setItem(STORE, JSON.stringify(a.slice(0, 200))); } catch (_) {} };
+// Prelims Mistake Book (read by /prelims/mistakes): one entry per wrong question, keyed by question id.
+const MSTORE = 'oneias.prelimsMistakes.v1';
+const readMistakes = () => { try { return JSON.parse(localStorage.getItem(MSTORE) || '{}'); } catch (_) { return {}; } };
+const writeMistakes = (m) => { try { localStorage.setItem(MSTORE, JSON.stringify(m)); } catch (_) {} };
+const DEFAULT_TYPE = { 1: 0, 2: 3, 3: 4 }; // R1 wrong → concept gap, R2 → elimination failed, R3 → guess lost
 const pill = (on) => ({ borderRadius: '10px', padding: '11px 16px', fontSize: '14px', background: on ? '#E8EEFD' : '#EEF1F7', border: on ? '1px solid #2448C8' : '1px solid #CBD2DF', color: on ? '#2448C8' : '#3D4A5F' });
 const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
 const pad = (n) => String(n).padStart(2, '0');
@@ -38,16 +49,43 @@ const ST = {
 class Logic extends React.Component {
   constructor(p) {
     super(p);
-    this.state = { screen: 'setup', mode: 'year', year: 2026, loaded: false, exam: 'UPSC', subject: 'All', agreed: false, ids: [], cur: 0, resp: {}, draft: { opt: null, tag: null }, visited: {}, marked: {}, left: DURATION, warn: false, confirming: false };
+    this.state = { screen: 'setup', mode: 'year', year: 2026, loaded: false, exam: 'UPSC', subject: 'All', set: 1, attempts: [], saved: null, agreed: false, ids: [], cur: 0, resp: {}, draft: { opt: null, tag: null }, visited: {}, marked: {}, left: DURATION, warn: false, confirming: false };
   }
-  componentDidMount() { loadBank().then(() => this.setState({ loaded: true })); }
+  componentDidMount() {
+    let mode = this.state.mode;
+    try { if (new URLSearchParams(window.location.search).get('mode') === 'mistakes') mode = 'mistakes'; } catch (_) {}
+    this.setState({ attempts: readAttempts(), mistakes: readMistakes(), mode });
+    loadBank().then(() => this.setState({ loaded: true }));
+  }
   componentWillUnmount() { clearInterval(this.t); }
   pool() {
     const s = this.state;
+    if (s.mode === 'mistakes') {
+      const open = s.mistakes || {};
+      return BANK.filter((q) => open[q.id] && !open[q.id].fixedAt).sort((a, b) => b.year - a.year || a.num - b.num).slice(0, SET_SIZE);
+    }
     const list = BANK.filter((q) => q.exam === s.exam && (s.mode === 'year' ? q.year === s.year : (s.subject === 'All' || q.subject === s.subject)));
     if (s.mode === 'year') return list.sort((a, b) => a.num - b.num);
-    // subject-wise: latest 100 questions, newest first
-    return list.sort((a, b) => b.year - a.year || a.num - b.num).slice(0, 100);
+    // subject-wise: newest first, split into sets of 100 (Set 1 = latest 100)
+    return this.subjectAll().slice((s.set - 1) * SET_SIZE, s.set * SET_SIZE);
+  }
+  subjectAll() {
+    const s = this.state;
+    return BANK.filter((q) => q.exam === s.exam && (s.subject === 'All' || q.subject === s.subject)).sort((a, b) => b.year - a.year || a.num - b.num);
+  }
+  testKey() {
+    const s = this.state;
+    if (s.mode === 'mistakes') return 'UPSC|mistakes';
+    return s.exam + '|' + (s.mode === 'year' ? 'year|' + s.year : 'subject|' + s.subject + '|' + s.set);
+  }
+  testLabel() {
+    const s = this.state;
+    if (s.mode === 'mistakes') return 'UPSC · Retest of my open mistakes';
+    if (s.mode === 'year') return s.exam + ' Prelims ' + s.year + ' paper';
+    const all = this.subjectAll();
+    const part = all.slice((s.set - 1) * SET_SIZE, s.set * SET_SIZE);
+    const yrs = part.length ? ' (' + part[part.length - 1].year + '–' + part[0].year + ')' : '';
+    return s.exam + ' · ' + (s.subject === 'All' ? 'All subjects' : s.subject) + ' · Set ' + s.set + yrs;
   }
   start() {
     const ids = this.pool().map((q) => q.id);
@@ -79,17 +117,50 @@ class Logic extends React.Component {
   }
   submit() {
     clearInterval(this.t);
-    this.setState({ screen: 'result', confirming: false });
+    const s = this.state;
+    const m = MARK[s.exam];
+    const pool = this.pool();
+    let net = 0, att = 0, cor = 0;
+    const rs = [0, 1, 2].map(() => ({ att: 0, c: 0 }));
+    pool.forEach((q) => {
+      const a = s.resp[q.id]; if (!a) return;
+      att++; rs[a.tag - 1].att++;
+      if (a.opt === q.ans) { cor++; rs[a.tag - 1].c++; net += m.plus; } else net -= m.minus;
+    });
+    const rec = {
+      key: this.testKey(), label: this.testLabel(), at: Date.now(), n: pool.length,
+      net: Math.round(net * 100) / 100, max: Math.round(pool.length * m.plus * 100) / 100,
+      att, cor, time: DURATION - s.left, rounds: rs,
+    };
+    const attempts = [rec, ...readAttempts()];
+    writeAttempts(attempts);
+    // Mistake Book: add every wrong answer; a later correct answer marks it fixed.
+    const mk = readMistakes();
+    const now = Date.now();
+    pool.forEach((q) => {
+      const a = s.resp[q.id]; if (!a) return;
+      const e = mk[q.id];
+      if (a.opt === q.ans) { if (e && !e.fixedAt) e.fixedAt = now; return; }
+      mk[q.id] = {
+        id: q.id, exam: q.exam, year: q.year, num: q.num, subject: q.subject, sub: q.sub, q: q.q, opts: q.opts, ans: q.ans, why: q.exp, wt: q.wt,
+        yours: a.opt, tag: a.tag, type: e && e.typeSetByYou ? e.type : DEFAULT_TYPE[a.tag], typeSetByYou: !!(e && e.typeSetByYou),
+        note: e ? e.note || '' : '', times: (e ? e.times : 0) + 1, firstAt: e ? e.firstAt : now, lastAt: now, fixedAt: null, from: rec.label,
+      };
+    });
+    writeMistakes(mk);
+    this.setState({ screen: 'result', confirming: false, attempts, saved: rec, mistakes: mk });
   }
   renderVals() {
     const s = this.state;
     const pool = this.pool();
     const m = MARK[s.exam];
     const v = { isSetup: s.screen === 'setup', isTest: s.screen === 'test', isResult: s.screen === 'result' };
-    v.headerInfo = s.exam + ' Prelims · GS Paper I · ' + (s.mode === 'year' ? s.year + ' paper' : (s.subject === 'All' ? 'All subjects' : s.subject));
+    v.headerInfo = s.mode === 'mistakes' ? 'UPSC Prelims · Mistake retest' : s.exam + ' Prelims · GS Paper I · ' + (s.mode === 'year' ? s.year + ' paper' : (s.subject === 'All' ? 'All subjects' : s.subject));
     v.isYearMode = s.mode === 'year';
     v.isSubjectMode = s.mode === 'subject';
-    v.modeOpts = [['year', 'Year-wise paper'], ['subject', 'Subject-wise']].map(([k, label]) => ({ label, pick: () => this.setState({ mode: k }), style: pill(s.mode === k) }));
+    const openMistakes = Object.values(s.mistakes || {}).filter((e) => !e.fixedAt).length;
+    v.modeOpts = [['year', 'Year-wise paper'], ['subject', 'Subject-wise'], ['mistakes', 'My mistakes · ' + openMistakes]].map(([k, label]) => ({ label, pick: () => this.setState(k === 'mistakes' ? { mode: k, exam: 'UPSC' } : { mode: k }), style: pill(s.mode === k) }));
+    v.isMistakeMode = s.mode === 'mistakes';
     v.yearExamLabel = s.exam + ' Prelims GS Paper I, ' + MARK[s.exam].paper;
     const YEARS = [];
     for (let y = s.exam === 'UPSC' ? 2026 : 2025; y >= (s.exam === 'UPSC' ? 2013 : 2018); y--) YEARS.push(y);
@@ -105,12 +176,29 @@ class Logic extends React.Component {
 
     // ---- setup
     v.examOpts = ['UPSC', 'UPPCS'].map((e) => ({ label: e + ' Prelims', pick: () => this.setState({ exam: e, subject: 'All', year: e === 'UPSC' ? 2026 : 2025 }), style: pill(s.exam === e) }));
-    v.subjOpts = ['All', ...SUBJECTS].map((x) => ({ label: x, pick: () => this.setState({ subject: x }), style: pill(s.subject === x) }));
-    v.paperLine = 'Real paper: ' + m.paper + '. Marking: ' + m.label + '. Unanswered questions carry no penalty.';
+    v.subjOpts = ['All', ...SUBJECTS].map((x) => ({ label: x, pick: () => this.setState({ subject: x, set: 1 }), style: pill(s.subject === x) }));
+    const subjTotal = this.subjectAll().length;
+    const nSets = Math.ceil(subjTotal / SET_SIZE);
+    v.subjTotalLine = s.loaded && v.isSubjectMode ? subjTotal + ' questions with full text in this subject · ' + nSets + (nSets === 1 ? ' set' : ' sets') + ' of up to ' + SET_SIZE + ', newest first' : '';
+    v.setOpts = Array.from({ length: nSets }, (_, i) => i + 1).map((k) => {
+      const part = this.subjectAll().slice((k - 1) * SET_SIZE, k * SET_SIZE);
+      return { label: 'Set ' + k + ' · ' + part[part.length - 1].year + '–' + part[0].year + ' · ' + part.length + ' Qs', pick: () => this.setState({ set: k }), style: pill(s.set === k) };
+    });
+    v.hasSets = v.isSubjectMode && nSets > 1;
+    const fmtDate = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const rAcc = (r) => (r.att ? Math.round((r.c / r.att) * 100) + '%' : '—');
+    v.pastRows = (s.attempts || []).slice(0, 12).map((a) => ({
+      label: a.label, date: fmtDate(a.at), score: fmt(a.net) + ' / ' + fmt(a.max),
+      acc: a.att ? Math.round((a.cor / a.att) * 100) + '%' : '—', rounds: a.rounds.map(rAcc).join(' · '),
+      again: () => { const [exam, mode, a1, a2] = a.key.split('|'); this.setState(mode === 'year' ? { exam, mode, year: +a1 } : { exam, mode, subject: a1, set: +a2 || 1 }); window.scrollTo(0, 0); },
+    }));
+    v.hasPast = v.pastRows.length > 0;
+    v.thisPast = (s.attempts || []).filter((a) => a.key === this.testKey()).length;
+    v.paperLine = (s.mode === 'year' ? 'Real paper: ' + m.paper : 'This set: ' + pool.length + ' questions · ' + fmt(pool.length * m.plus) + ' marks') + '. Marking: ' + m.label + '. Unanswered questions carry no penalty.';
     v.agreed = s.agreed;
     v.toggleAgree = () => this.setState({ agreed: !s.agreed });
     v.cannotStart = !s.agreed || pool.length === 0;
-    v.setupNote = !s.loaded ? 'Loading real PYQ papers…' : pool.length ? s.exam + (s.mode === 'year' ? ' ' + s.year + ' paper · ' : ' · ') + pool.length + ' real PYQs with official options' + (s.mode === 'year' && pool.length < 100 ? ' (' + (100 - pool.length) + ' questions without text in the map are skipped)' : '') : (s.exam === 'UPPCS' ? 'UPPCS CBT needs the four options of each question — your UPPCS map has answers and facts only. Add the papers to unlock it.' : 'No questions for this choice.');
+    v.setupNote = !s.loaded ? 'Loading real PYQ papers…' : (s.mode === 'mistakes' && !pool.length) ? 'No open mistakes yet. Take a paper; every wrong answer lands in your Prelims Mistake Book and can be retested here.' : pool.length ? this.testLabel() + ' · ' + pool.length + ' real PYQs with official options' + (v.thisPast ? ' · you have taken this test ' + v.thisPast + (v.thisPast === 1 ? ' time' : ' times') : '') + (s.mode === 'year' && pool.length < 100 ? ' (' + (100 - pool.length) + ' questions without text in the map are skipped)' : '') : (s.exam === 'UPPCS' ? 'UPPCS CBT needs the four options of each question — your UPPCS map has answers and facts only. Add the papers to unlock it.' : 'No questions for this choice.');
     v.start = () => this.start();
 
     // ---- test
@@ -230,10 +318,25 @@ class Logic extends React.Component {
           tag: q.exam + ' ' + q.year + ' Q' + q.num + ' · ' + q.subject + ' → ' + q.sub + (a ? ' · tagged R' + a.tag : ''),
           result: !a ? 'Not attempted' : ok ? 'Correct' : 'Wrong',
           resultStyle: { fontWeight: 600, color: !a ? '#5F6A7D' : ok ? '#2448C8' : '#3D4A5F' },
-          q: q.q, yours: a ? '(' + L[a.opt] + ')' : '—', correct: '(' + L[q.ans] + ') ' + q.opts[q.ans], exp: q.exp,
+          q: q.q, yours: a ? '(' + L[a.opt] + ')' : '—', correct: '(' + L[q.ans] + ') ' + q.opts[q.ans], exp: q.exp, wt: WT_LABEL[q.wt] || '',
         };
       });
-      v.retry = () => this.setState({ screen: 'setup', agreed: false, resp: {}, marked: {}, visited: {}, left: DURATION });
+      v.retry = () => this.setState({ screen: 'setup', agreed: false, resp: {}, marked: {}, visited: {}, left: DURATION, saved: null });
+      const prev = s.saved ? (s.attempts || []).filter((a) => a.key === s.saved.key && a.at < s.saved.at)[0] : null;
+      v.hasPrev = !!prev;
+      if (prev) {
+        const cur = s.saved;
+        const acc = (a) => (a.att ? Math.round((a.cor / a.att) * 100) : 0);
+        const ra = (r) => (r.att ? Math.round((r.c / r.att) * 100) + '%' : '—');
+        const d = (x) => (x > 0 ? '+' : '') + x;
+        v.prevLine = 'Compared with your attempt on ' + new Date(prev.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        v.compareRows = [
+          { label: 'Net score', was: fmt(prev.net), now: fmt(cur.net), change: d(Math.round((cur.net - prev.net) * 100) / 100) },
+          { label: 'Accuracy', was: acc(prev) + '%', now: acc(cur) + '%', change: d(acc(cur) - acc(prev)) + ' pts' },
+          { label: 'Attempted', was: prev.att, now: cur.att, change: d(cur.att - prev.att) },
+          ...TAGS.map((t, i) => ({ label: t.code + ' accuracy', was: ra(prev.rounds[i]), now: ra(cur.rounds[i]), change: '' })),
+        ];
+      }
     }
     return v;
   }
@@ -289,6 +392,14 @@ Logic.prototype.render = function () {
 </div>
 </>) : null}
 </div>
+{(v.isSubjectMode && v.subjTotalLine) ? (<>
+<div style={{"marginTop": "24px"}}>
+<div style={{"fontSize": "13px", "color": "#5F6A7D", "marginBottom": "10px"}}>{v.subjTotalLine}</div>
+{(v.hasSets) ? (<div style={{"display": "flex", "flexWrap": "wrap", "gap": "10px"}}>
+{(v.setOpts || []).map((o, index) => (<React.Fragment key={index}><button onClick={o.pick} style={o.style}>{o.label}</button></React.Fragment>))}
+</div>) : null}
+</div>
+</>) : null}
 {(v.isYearMode) ? (<>
 <div style={{"marginTop": "24px"}}>
 <div style={{"fontSize": "13px", "color": "#5F6A7D", "marginBottom": "10px"}}>Year · {v.yearExamLabel}</div>
@@ -319,6 +430,23 @@ I have read the instructions and am ready to begin.
 <button onClick={v.start} disabled={v.cannotStart} style={{"background": "#2448C8", "border": "0", "color": "#FFFFFF", "fontWeight": "600", "fontSize": "16px", "padding": "15px 26px", "borderRadius": "12px"}}>Start test · 2:00:00</button>
 <span style={{"fontSize": "14px", "color": "#556175"}}>{v.setupNote}</span>
 </div>
+{(v.hasPast) ? (<>
+<h2 style={{"margin": "40px 0 0", "fontFamily": "'Space Grotesk', Inter, sans-serif", "fontSize": "22px"}}>Your past attempts</h2>
+<div style={{"fontSize": "13px", "color": "#5F6A7D", "marginTop": "4px"}}>Saved in this browser only. Accuracy by tag: R1 · R2 · R3.</div>
+<div style={{"marginTop": "14px", "background": "#FFFFFF", "border": "1px solid #E2E6EF", "borderRadius": "16px", "overflowX": "auto"}}>
+<div style={{"minWidth": "720px"}}>
+<div style={{"display": "grid", "gridTemplateColumns": "2.4fr 1fr 1.1fr 0.8fr 1.4fr 1fr", "gap": "12px", "padding": "14px 22px", "fontSize": "12px", "letterSpacing": "0.06em", "color": "#5F6A7D", "borderBottom": "1px solid #E2E6EF"}}>
+<span>TEST</span><span>DATE</span><span>SCORE</span><span>ACCURACY</span><span>R1 · R2 · R3</span><span></span>
+</div>
+{(v.pastRows || []).map((r, index) => (<React.Fragment key={index}>
+<div style={{"display": "grid", "gridTemplateColumns": "2.4fr 1fr 1.1fr 0.8fr 1.4fr 1fr", "gap": "12px", "alignItems": "center", "padding": "10px 22px", "borderBottom": "1px solid #E2E6EF", "fontSize": "14px"}}>
+<span>{r.label}</span><span style={{"color": "#556175"}}>{r.date}</span><span style={{"fontWeight": "600"}}>{r.score}</span><span>{r.acc}</span><span style={{"color": "#556175"}}>{r.rounds}</span>
+<button onClick={r.again} style={{"minHeight": "44px", "background": "#EEF1F7", "border": "1px solid #CBD2DF", "color": "#2448C8", "borderRadius": "10px", "fontSize": "14px", "fontWeight": "600"}}>Retake</button>
+</div>
+</React.Fragment>))}
+</div>
+</div>
+</>) : null}
 </div>
 </>) : null}
 
@@ -422,6 +550,18 @@ I have read the instructions and am ready to begin.
 </React.Fragment>))}
 </div>
 
+{(v.hasPrev) ? (<>
+<h2 style={{"margin": "40px 0 0", "fontFamily": "'Space Grotesk', Inter, sans-serif", "fontSize": "24px"}}>Progress on this test</h2>
+<div style={{"fontSize": "13px", "color": "#5F6A7D", "marginTop": "4px"}}>{v.prevLine}</div>
+<div style={{"marginTop": "14px", "background": "#FFFFFF", "border": "1px solid #E2E6EF", "borderRadius": "16px", "overflowX": "auto"}}>
+<div style={{"minWidth": "480px"}}>
+<div style={{"display": "grid", "gridTemplateColumns": "1.6fr 1fr 1fr 1fr", "gap": "12px", "padding": "12px 22px", "fontSize": "12px", "letterSpacing": "0.06em", "color": "#5F6A7D", "borderBottom": "1px solid #E2E6EF"}}><span></span><span>LAST TIME</span><span>NOW</span><span>CHANGE</span></div>
+{(v.compareRows || []).map((r, index) => (<React.Fragment key={index}>
+<div style={{"display": "grid", "gridTemplateColumns": "1.6fr 1fr 1fr 1fr", "gap": "12px", "padding": "10px 22px", "borderBottom": "1px solid #E2E6EF", "fontSize": "14px"}}><span>{r.label}</span><span style={{"color": "#556175"}}>{r.was}</span><span style={{"fontWeight": "600"}}>{r.now}</span><span style={{"color": "#2448C8"}}>{r.change}</span></div>
+</React.Fragment>))}
+</div>
+</div>
+</>) : null}
 <h2 style={{"margin": "40px 0 0", "fontFamily": "'Space Grotesk', Inter, sans-serif", "fontSize": "24px"}}>By how you answered</h2>
 <div style={{"display": "flex", "flexWrap": "wrap", "gap": "16px", "marginTop": "16px"}}>
 {(v.roundStats || []).map((r, index) => (<React.Fragment key={index}>
@@ -461,7 +601,7 @@ I have read the instructions and am ready to begin.
 <div style={{"display": "flex", "flexWrap": "wrap", "justifyContent": "space-between", "gap": "8px", "fontSize": "13px", "color": "#5F6A7D"}}><span>{k.tag}</span><span style={k.resultStyle}>{k.result}</span></div>
 <p style={{"margin": "10px 0 0", "fontSize": "15px", "lineHeight": "1.55", "fontWeight": "500", "whiteSpace": "pre-line"}}>{k.q}</p>
 <div style={{"marginTop": "10px", "fontSize": "14px", "color": "#3D4A5F"}}>Your answer: {k.yours} · Correct: <span style={{"color": "#2448C8", "fontWeight": "600"}}>{k.correct}</span></div>
-<p style={{"margin": "8px 0 0", "fontSize": "14px", "lineHeight": "1.6", "color": "#556175"}}>{k.exp}</p>
+{(k.exp) ? (<p style={{"margin": "10px 0 0", "padding": "10px 12px", "background": "#F6F7FB", "borderRadius": "10px", "fontSize": "14px", "lineHeight": "1.6", "color": "#3D4A5F"}}><b style={{"color": "#1B379C"}}>Why UPSC asked this{k.wt ? ' · ' + k.wt : ''} · </b>{k.exp}</p>) : null}
 </div>
 </React.Fragment>))}
 </div>
