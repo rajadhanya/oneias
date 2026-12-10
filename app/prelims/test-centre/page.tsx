@@ -28,6 +28,11 @@ const WT_LABEL = { N: 'News-triggered', L: 'Likely / recurring', S: 'Static' };
 const STORE = 'oneias.testAttempts.v1';
 const readAttempts = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (_) { return []; } };
 const writeAttempts = (a) => { try { localStorage.setItem(STORE, JSON.stringify(a.slice(0, 200))); } catch (_) {} };
+// Prelims Mistake Book (read by /prelims/mistakes): one entry per wrong question, keyed by question id.
+const MSTORE = 'oneias.prelimsMistakes.v1';
+const readMistakes = () => { try { return JSON.parse(localStorage.getItem(MSTORE) || '{}'); } catch (_) { return {}; } };
+const writeMistakes = (m) => { try { localStorage.setItem(MSTORE, JSON.stringify(m)); } catch (_) {} };
+const DEFAULT_TYPE = { 1: 0, 2: 3, 3: 4 }; // R1 wrong → concept gap, R2 → elimination failed, R3 → guess lost
 const pill = (on) => ({ borderRadius: '10px', padding: '11px 16px', fontSize: '14px', background: on ? '#E8EEFD' : '#EEF1F7', border: on ? '1px solid #2448C8' : '1px solid #CBD2DF', color: on ? '#2448C8' : '#3D4A5F' });
 const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
 const pad = (n) => String(n).padStart(2, '0');
@@ -46,10 +51,19 @@ class Logic extends React.Component {
     super(p);
     this.state = { screen: 'setup', mode: 'year', year: 2026, loaded: false, exam: 'UPSC', subject: 'All', set: 1, attempts: [], saved: null, agreed: false, ids: [], cur: 0, resp: {}, draft: { opt: null, tag: null }, visited: {}, marked: {}, left: DURATION, warn: false, confirming: false };
   }
-  componentDidMount() { this.setState({ attempts: readAttempts() }); loadBank().then(() => this.setState({ loaded: true })); }
+  componentDidMount() {
+    let mode = this.state.mode;
+    try { if (new URLSearchParams(window.location.search).get('mode') === 'mistakes') mode = 'mistakes'; } catch (_) {}
+    this.setState({ attempts: readAttempts(), mistakes: readMistakes(), mode });
+    loadBank().then(() => this.setState({ loaded: true }));
+  }
   componentWillUnmount() { clearInterval(this.t); }
   pool() {
     const s = this.state;
+    if (s.mode === 'mistakes') {
+      const open = s.mistakes || {};
+      return BANK.filter((q) => open[q.id] && !open[q.id].fixedAt).sort((a, b) => b.year - a.year || a.num - b.num).slice(0, SET_SIZE);
+    }
     const list = BANK.filter((q) => q.exam === s.exam && (s.mode === 'year' ? q.year === s.year : (s.subject === 'All' || q.subject === s.subject)));
     if (s.mode === 'year') return list.sort((a, b) => a.num - b.num);
     // subject-wise: newest first, split into sets of 100 (Set 1 = latest 100)
@@ -61,10 +75,12 @@ class Logic extends React.Component {
   }
   testKey() {
     const s = this.state;
+    if (s.mode === 'mistakes') return 'UPSC|mistakes';
     return s.exam + '|' + (s.mode === 'year' ? 'year|' + s.year : 'subject|' + s.subject + '|' + s.set);
   }
   testLabel() {
     const s = this.state;
+    if (s.mode === 'mistakes') return 'UPSC · Retest of my open mistakes';
     if (s.mode === 'year') return s.exam + ' Prelims ' + s.year + ' paper';
     const all = this.subjectAll();
     const part = all.slice((s.set - 1) * SET_SIZE, s.set * SET_SIZE);
@@ -118,17 +134,33 @@ class Logic extends React.Component {
     };
     const attempts = [rec, ...readAttempts()];
     writeAttempts(attempts);
-    this.setState({ screen: 'result', confirming: false, attempts, saved: rec });
+    // Mistake Book: add every wrong answer; a later correct answer marks it fixed.
+    const mk = readMistakes();
+    const now = Date.now();
+    pool.forEach((q) => {
+      const a = s.resp[q.id]; if (!a) return;
+      const e = mk[q.id];
+      if (a.opt === q.ans) { if (e && !e.fixedAt) e.fixedAt = now; return; }
+      mk[q.id] = {
+        id: q.id, exam: q.exam, year: q.year, num: q.num, subject: q.subject, sub: q.sub, q: q.q, opts: q.opts, ans: q.ans, why: q.exp, wt: q.wt,
+        yours: a.opt, tag: a.tag, type: e && e.typeSetByYou ? e.type : DEFAULT_TYPE[a.tag], typeSetByYou: !!(e && e.typeSetByYou),
+        note: e ? e.note || '' : '', times: (e ? e.times : 0) + 1, firstAt: e ? e.firstAt : now, lastAt: now, fixedAt: null, from: rec.label,
+      };
+    });
+    writeMistakes(mk);
+    this.setState({ screen: 'result', confirming: false, attempts, saved: rec, mistakes: mk });
   }
   renderVals() {
     const s = this.state;
     const pool = this.pool();
     const m = MARK[s.exam];
     const v = { isSetup: s.screen === 'setup', isTest: s.screen === 'test', isResult: s.screen === 'result' };
-    v.headerInfo = s.exam + ' Prelims · GS Paper I · ' + (s.mode === 'year' ? s.year + ' paper' : (s.subject === 'All' ? 'All subjects' : s.subject));
+    v.headerInfo = s.mode === 'mistakes' ? 'UPSC Prelims · Mistake retest' : s.exam + ' Prelims · GS Paper I · ' + (s.mode === 'year' ? s.year + ' paper' : (s.subject === 'All' ? 'All subjects' : s.subject));
     v.isYearMode = s.mode === 'year';
     v.isSubjectMode = s.mode === 'subject';
-    v.modeOpts = [['year', 'Year-wise paper'], ['subject', 'Subject-wise']].map(([k, label]) => ({ label, pick: () => this.setState({ mode: k }), style: pill(s.mode === k) }));
+    const openMistakes = Object.values(s.mistakes || {}).filter((e) => !e.fixedAt).length;
+    v.modeOpts = [['year', 'Year-wise paper'], ['subject', 'Subject-wise'], ['mistakes', 'My mistakes · ' + openMistakes]].map(([k, label]) => ({ label, pick: () => this.setState(k === 'mistakes' ? { mode: k, exam: 'UPSC' } : { mode: k }), style: pill(s.mode === k) }));
+    v.isMistakeMode = s.mode === 'mistakes';
     v.yearExamLabel = s.exam + ' Prelims GS Paper I, ' + MARK[s.exam].paper;
     const YEARS = [];
     for (let y = s.exam === 'UPSC' ? 2026 : 2025; y >= (s.exam === 'UPSC' ? 2013 : 2018); y--) YEARS.push(y);
@@ -166,7 +198,7 @@ class Logic extends React.Component {
     v.agreed = s.agreed;
     v.toggleAgree = () => this.setState({ agreed: !s.agreed });
     v.cannotStart = !s.agreed || pool.length === 0;
-    v.setupNote = !s.loaded ? 'Loading real PYQ papers…' : pool.length ? this.testLabel() + ' · ' + pool.length + ' real PYQs with official options' + (v.thisPast ? ' · you have taken this test ' + v.thisPast + (v.thisPast === 1 ? ' time' : ' times') : '') + (s.mode === 'year' && pool.length < 100 ? ' (' + (100 - pool.length) + ' questions without text in the map are skipped)' : '') : (s.exam === 'UPPCS' ? 'UPPCS CBT needs the four options of each question — your UPPCS map has answers and facts only. Add the papers to unlock it.' : 'No questions for this choice.');
+    v.setupNote = !s.loaded ? 'Loading real PYQ papers…' : (s.mode === 'mistakes' && !pool.length) ? 'No open mistakes yet. Take a paper; every wrong answer lands in your Prelims Mistake Book and can be retested here.' : pool.length ? this.testLabel() + ' · ' + pool.length + ' real PYQs with official options' + (v.thisPast ? ' · you have taken this test ' + v.thisPast + (v.thisPast === 1 ? ' time' : ' times') : '') + (s.mode === 'year' && pool.length < 100 ? ' (' + (100 - pool.length) + ' questions without text in the map are skipped)' : '') : (s.exam === 'UPPCS' ? 'UPPCS CBT needs the four options of each question — your UPPCS map has answers and facts only. Add the papers to unlock it.' : 'No questions for this choice.');
     v.start = () => this.start();
 
     // ---- test
